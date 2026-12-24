@@ -18,14 +18,14 @@ export function createSurface(width: number, height: number) {
 export function canvasToTexture(canvas: HTMLCanvasElement) {
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 4;
+  map.anisotropy = 8;
   return map;
 }
 
 export function canvasToDataTexture(canvas: HTMLCanvasElement) {
   const map = new CanvasTexture(canvas);
   map.colorSpace = NoColorSpace;
-  map.anisotropy = 4;
+  map.anisotropy = 8;
   return map;
 }
 

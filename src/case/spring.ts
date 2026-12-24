@@ -1,52 +1,62 @@
 import { TAU } from "./constants";
 
-export type CaseSprings = Float64Array;
-
-export function createCaseSprings(): CaseSprings {
-  return new Float64Array(9);
+export interface Spring {
+  value: number;
+  velocity: number;
 }
 
-export function resetCaseSprings(springs: CaseSprings) {
-  springs.fill(0);
-}
+export type Tuning = readonly [response: number, damping: number];
 
-function expApprox(x: number) {
-  return 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
-}
-
-export function dampValue(
-  current: number,
+export function stepSpring(
+  spring: Spring,
   target: number,
-  smoothTime: number,
+  [response, damping]: Tuning,
   dt: number,
-  velocities: CaseSprings,
-  index: number,
-  eps = 0.001
-): [number, boolean] {
-  if (smoothTime <= 0) {
-    velocities[index] = 0;
-    return [target, false];
+  rest: number
+) {
+  const omega = TAU / response;
+  const offset = spring.value - target;
+  const { velocity } = spring;
+
+  if (damping < 1) {
+    const decay = Math.exp(-damping * omega * dt);
+    const damped = omega * Math.sqrt(1 - damping * damping);
+    const swing = (velocity + damping * omega * offset) / damped;
+    const cos = Math.cos(damped * dt);
+    const sin = Math.sin(damped * dt);
+    spring.value = target + decay * (offset * cos + swing * sin);
+    spring.velocity =
+      decay *
+      ((swing * damped - damping * omega * offset) * cos -
+        (offset * damped + damping * omega * swing) * sin);
+  } else {
+    const decay = Math.exp(-omega * dt);
+    const drive = velocity + omega * offset;
+    const next = offset + drive * dt;
+    spring.value = target + next * decay;
+    spring.velocity = (drive - omega * next) * decay;
   }
-  const velocity = velocities[index];
-  const diff = current - target;
-  if (Math.abs(diff) <= eps && Math.abs(velocity) <= eps) {
-    velocities[index] = 0;
-    return [target, false];
+
+  if (
+    Math.abs(spring.value - target) > rest ||
+    Math.abs(spring.velocity) > rest * 12
+  ) {
+    return true;
   }
-  const omega = 2 / Math.max(0.0001, smoothTime);
-  const x = omega * dt;
-  const e = expApprox(x);
-  const temp = (velocity + omega * diff) * dt;
-  let nextVelocity = (velocity - omega * temp) * e;
-  let next = target + (diff + temp) * e;
-  if (target - current > 0 === next > target) {
-    next = target;
-    nextVelocity = 0;
-  }
-  velocities[index] = nextVelocity;
-  return [next, Math.abs(next - target) > eps || Math.abs(nextVelocity) > eps];
+  spring.value = target;
+  spring.velocity = 0;
+  return false;
 }
 
 export function squareUp(angle: number) {
   return Math.round(angle / TAU) * TAU;
+}
+
+export function snapToFace(angle: number, reach: number) {
+  const face = Math.round(angle / Math.PI) * Math.PI;
+  return Math.abs(angle - face) < reach ? face : angle;
+}
+
+export function rubberBand(offset: number, limit: number) {
+  return (offset * limit) / (limit + Math.abs(offset));
 }

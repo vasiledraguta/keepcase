@@ -1,8 +1,14 @@
-const RAD_PER_PX = 0.012;
-const SPIN_PER_SECOND = 2.4;
+import type { Hit } from "./scene";
+import { rubberBand } from "./spring";
+
+const RAD_PER_PX = 0.011;
+const PITCH_PER_PX = 0.006;
+const PITCH_LIMIT = 0.7;
+const SPIN_PER_SECOND = 3.2;
 const SPIN_KEYS = { a: -1, d: 1 } as const;
-const FLING_MS = 240;
-const HOVER_THROTTLE_MS = 32;
+const GLIDE_MS = 170;
+const STALE_MS = 80;
+const DRAG_SLOP = 4;
 
 type SpinKey = keyof typeof SPIN_KEYS;
 
@@ -12,13 +18,17 @@ function isSpinKey(key: string): key is SpinKey {
 
 interface ViewerInputCallbacks {
   isBusy: () => boolean;
-  isOpen: () => boolean;
-  hitTest: (clientX: number, clientY: number) => boolean;
+  hitTest: (clientX: number, clientY: number) => Hit;
   onTurn: (radians: number) => void;
+  onPitch: (radians: number) => void;
+  onRelease: (glide: number) => void;
+  onPress: (hit: Hit) => void;
   onToggle: () => void;
-  onCloseLid: () => void;
-  onCloseViewer: () => void;
-  onHoverChange: (lifted: boolean) => void;
+  onFlip: () => void;
+  onEject: () => void;
+  onDismiss: () => void;
+  onPointer: (x: number, y: number) => void;
+  onHoverChange: (hit: Hit) => void;
   onStep: (direction: 1 | -1) => void;
 }
 
@@ -26,11 +36,16 @@ export function createViewerInput(
   target: HTMLElement,
   callbacks: ViewerInputCallbacks
 ) {
-  let drag: { start: number; x: number; t: number; v: number } | null = null;
+  let drag: {
+    startX: number;
+    startY: number;
+    x: number;
+    t: number;
+    v: number;
+  } | null = null;
   let moved = false;
   const held = new Set<SpinKey>();
   let spinRaf = 0;
-  let lastHoverCheck = 0;
 
   const cancelSpinFrame = () => {
     if (!spinRaf) return;
@@ -66,27 +81,49 @@ export function createViewerInput(
 
   const endSpin = (key: SpinKey) => {
     held.delete(key);
-    if (!held.size) cancelSpinFrame();
+    if (held.size) return;
+    cancelSpinFrame();
+    callbacks.onRelease(0);
   };
 
   const onPointerDown = (e: PointerEvent) => {
+    if (drag || e.button > 0) return;
     moved = false;
-    drag = { start: e.clientX, x: e.clientX, t: e.timeStamp, v: 0 };
+    drag = {
+      startX: e.clientX,
+      startY: e.clientY,
+      x: e.clientX,
+      t: e.timeStamp,
+      v: 0,
+    };
+    if (e.isTrusted) target.setPointerCapture(e.pointerId);
+  };
+
+  const track = (e: PointerEvent) => {
+    const rect = target.getBoundingClientRect();
+    if (e.pointerType === "touch" || !rect.width || !rect.height) return;
+    callbacks.onPointer(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      ((e.clientY - rect.top) / rect.height) * 2 - 1
+    );
   };
 
   const onPointerMove = (e: PointerEvent) => {
+    track(e);
     if (drag) {
       const dx = e.clientX - drag.x;
-      drag.v = dx / Math.max(e.timeStamp - drag.t, 1);
+      const speed = dx / Math.max(e.timeStamp - drag.t, 1);
+      drag.v = drag.v * 0.3 + speed * 0.7;
       drag.x = e.clientX;
       drag.t = e.timeStamp;
-      if (Math.abs(e.clientX - drag.start) > 4) moved = true;
-      if (moved) callbacks.onTurn(dx * RAD_PER_PX);
+      const travelY = e.clientY - drag.startY;
+      moved ||= Math.hypot(e.clientX - drag.startX, travelY) > DRAG_SLOP;
+      if (!moved) return;
+      callbacks.onTurn(dx * RAD_PER_PX);
+      callbacks.onPitch(rubberBand(travelY * PITCH_PER_PX, PITCH_LIMIT));
       return;
     }
     if (e.pointerType !== "mouse" || callbacks.isBusy()) return;
-    if (e.timeStamp - lastHoverCheck < HOVER_THROTTLE_MS) return;
-    lastHoverCheck = e.timeStamp;
     callbacks.onHoverChange(callbacks.hitTest(e.clientX, e.clientY));
   };
 
@@ -96,35 +133,42 @@ export function createViewerInput(
     drag = null;
     moved = false;
     if (released && wasMoved) {
-      if (e.timeStamp - released.t < 80) {
-        callbacks.onTurn(released.v * FLING_MS * RAD_PER_PX);
-      }
+      const fresh = e.timeStamp - released.t < STALE_MS;
+      callbacks.onRelease(fresh ? released.v * GLIDE_MS * RAD_PER_PX : 0);
+      callbacks.onPitch(0);
       return;
     }
-    if (wasMoved || callbacks.isBusy()) return;
-    if (callbacks.hitTest(e.clientX, e.clientY)) callbacks.onToggle();
-    else callbacks.onCloseViewer();
+    if (!released || callbacks.isBusy()) return;
+    callbacks.onPress(callbacks.hitTest(e.clientX, e.clientY));
   };
 
   const onPointerLeave = () => {
+    if (drag && moved) {
+      callbacks.onRelease(0);
+      callbacks.onPitch(0);
+    }
     drag = null;
     moved = false;
-    callbacks.onHoverChange(false);
+    callbacks.onPointer(0, 0);
+    callbacks.onHoverChange(null);
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (key === "Enter" || key === " ") {
-      if (!moved) callbacks.onToggle();
+      if (!moved && !e.repeat) callbacks.onToggle();
+    } else if (key === "f") {
+      if (!e.repeat) callbacks.onFlip();
+    } else if (key === "e") {
+      if (!e.repeat) callbacks.onEject();
     } else if (key === "Escape") {
-      if (callbacks.isOpen()) callbacks.onCloseLid();
-      else callbacks.onCloseViewer();
+      callbacks.onDismiss();
       e.stopPropagation();
     } else if (isSpinKey(key)) {
       startSpin(key);
     } else if (key === "ArrowLeft" || key === "ArrowRight") {
-      if (!e.repeat && !callbacks.isBusy()) {
+      if (!e.repeat) {
         callbacks.onStep(key === "ArrowLeft" ? -1 : 1);
       }
     } else {
@@ -142,6 +186,7 @@ export function createViewerInput(
   target.addEventListener("pointermove", onPointerMove);
   target.addEventListener("pointerup", onPointerUp);
   target.addEventListener("pointerleave", onPointerLeave);
+  target.addEventListener("pointercancel", onPointerLeave);
   target.addEventListener("keydown", onKeyDown);
   target.addEventListener("keyup", onKeyUp);
   target.addEventListener("blur", stopSpin);
@@ -152,6 +197,7 @@ export function createViewerInput(
     target.removeEventListener("pointermove", onPointerMove);
     target.removeEventListener("pointerup", onPointerUp);
     target.removeEventListener("pointerleave", onPointerLeave);
+    target.removeEventListener("pointercancel", onPointerLeave);
     target.removeEventListener("keydown", onKeyDown);
     target.removeEventListener("keyup", onKeyUp);
     target.removeEventListener("blur", stopSpin);

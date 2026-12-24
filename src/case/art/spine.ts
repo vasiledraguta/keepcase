@@ -2,7 +2,7 @@ import type { ResolvedFonts } from "../../fonts";
 import type { CaseItem } from "../../types";
 import { canvasToTexture, createSurface } from "./canvas";
 
-const SPINE_SCALE = 3;
+const SPINE_SCALE = 6;
 const DEFAULT_WIDTH = 22;
 const DEFAULT_HEIGHT = 294;
 const DEFAULT_PAD = 14;
