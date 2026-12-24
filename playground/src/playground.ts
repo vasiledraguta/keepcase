@@ -37,9 +37,7 @@ function pick(index: number) {
   viewer.show(item, () => spine.getBoundingClientRect(), {
     onShown() {
       spine.classList.add("keepcase-lifted");
-      for (const neighbour of [games[index + 1], games[index - 1]]) {
-        if (neighbour) viewer.preload(neighbour.item);
-      }
+      for (const other of games) viewer.preload(other.item);
     },
     onChange({ open }) {
       page.toggleAttribute("data-open", open);

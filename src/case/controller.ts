@@ -54,6 +54,14 @@ function loadSpineImages({ spine }: CaseItem) {
   return loadImages(spine?.image ? [spine.image] : []);
 }
 
+async function loadBackImages({ shots, logo }: CaseBackDetails) {
+  const [loadedShots, [loadedLogo = null]] = await Promise.all([
+    loadImages(shots ?? []),
+    loadImages(logo ? [logo] : []),
+  ]);
+  return { shots: loadedShots, logo: loadedLogo };
+}
+
 export function createCaseViewer(
   container: HTMLElement,
   options: CaseViewerOptions = {}
@@ -71,6 +79,7 @@ export function createCaseViewer(
   let displayed: Session | null = null;
   let announcedId: string | null = null;
   let stepDirection: 1 | -1 = 1;
+  const knownDetails = new Map<string, Promise<CaseBackDetails>>();
 
   const isBusy = () =>
     !current?.img || !scene.isPresent() || current.closing || current.swapping;
@@ -98,12 +107,9 @@ export function createCaseViewer(
   const drawBack = async (session: Session) => {
     const { item, img, back, swapping } = session;
     if (!img || !back || swapping) return;
-    const [shots, logo] = await Promise.all([
-      loadImages(back.shots ?? []),
-      back.logo ? loadImage(back.logo).catch(() => null) : null,
-    ]);
+    const images = await loadBackImages(back);
     if (session === current && session.back === back) {
-      scene.setBack(img, item, back, { shots, logo });
+      scene.setBack(img, item, back, images);
     }
   };
 
@@ -278,18 +284,26 @@ export function createCaseViewer(
   });
   resizeObserver.observe(box);
 
-  const loadDetails = async (id: string) => {
-    try {
-      return (await options.loadDetails?.(id)) ?? {};
-    } catch {
-      return {};
+  const loadDetails = (id: string) => {
+    let details = knownDetails.get(id);
+    if (!details) {
+      details = Promise.resolve(id)
+        .then((known) => options.loadDetails?.(known))
+        .then((loaded) => loaded ?? {})
+        .catch(() => {
+          knownDetails.delete(id);
+          return {};
+        });
+      knownDetails.set(id, details);
     }
+    return details;
   };
 
   const present = async (session: Session, swap: boolean) => {
     const { item, hooks } = session;
     const dock = session.dock?.();
     const pendingDetails = loadDetails(item.id);
+    void pendingDetails.then(loadBackImages);
     let assets;
     try {
       assets = await Promise.all([
@@ -386,8 +400,10 @@ export function createCaseViewer(
 
   const preload = (item: CaseItem) => {
     if (destroyed) return;
-    void loadImages([item.cover]);
-    if (item.foil) void loadImages([item.foil]);
+    const { art, logo } = item.disc || {};
+    const urls = [item.cover, item.foil, art, logo];
+    void loadImages(urls.filter((url) => url !== undefined));
+    void loadDetails(item.id).then(loadBackImages);
     void loadSpineImages(item);
     void loadPrimaryFonts(fonts);
   };
