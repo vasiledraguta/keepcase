@@ -7,16 +7,22 @@ import {
   UnsignedByteType,
 } from "three";
 import { DISC_HUB_RADIUS } from "../constants";
-import { canvasToTexture, createRandom, createSurface } from "./canvas";
+import {
+  canvasToTexture,
+  createRandom,
+  createSurface,
+  disposeTexture,
+} from "./canvas";
 
-let cachedFilmNormal: DataTexture | null = null;
-let cachedShadowTexture: CanvasTexture | null = null;
-let cachedRadial: DataTexture | null = null;
-let cachedHubPrint: CanvasTexture | null = null;
+export interface SurfaceTextures {
+  filmNormal: DataTexture;
+  contactShadow: CanvasTexture;
+  radialDirections: DataTexture;
+  hubPrint: CanvasTexture;
+  dispose: () => void;
+}
 
-export function filmNormal() {
-  if (cachedFilmNormal) return cachedFilmNormal;
-
+function createFilmNormal() {
   const size = 128;
   const referenceSize = 256;
   const rand = createRandom("film");
@@ -68,25 +74,23 @@ export function filmNormal() {
     }
   }
 
-  cachedFilmNormal = new DataTexture(
+  const texture = new DataTexture(
     data,
     size,
     size,
     RGBAFormat,
     UnsignedByteType
   );
-  cachedFilmNormal.wrapS = RepeatWrapping;
-  cachedFilmNormal.wrapT = RepeatWrapping;
-  cachedFilmNormal.magFilter = LinearFilter;
-  cachedFilmNormal.minFilter = LinearFilter;
-  cachedFilmNormal.generateMipmaps = false;
-  cachedFilmNormal.needsUpdate = true;
-  return cachedFilmNormal;
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+  return texture;
 }
 
-export function contactShadowTexture() {
-  if (cachedShadowTexture) return cachedShadowTexture;
-
+function createContactShadowTexture() {
   const size = 128;
   const center = size / 2;
   const [canvas, ctx] = createSurface(size, size);
@@ -105,16 +109,14 @@ export function contactShadowTexture() {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);
 
-  cachedShadowTexture = new CanvasTexture(canvas);
-  cachedShadowTexture.generateMipmaps = false;
-  cachedShadowTexture.minFilter = LinearFilter;
-  cachedShadowTexture.magFilter = LinearFilter;
-  return cachedShadowTexture;
+  const texture = new CanvasTexture(canvas);
+  texture.generateMipmaps = false;
+  texture.minFilter = LinearFilter;
+  texture.magFilter = LinearFilter;
+  return texture;
 }
 
-export function radialDirections() {
-  if (cachedRadial) return cachedRadial;
-
+function createRadialDirections() {
   const size = 256;
   const center = size / 2;
   const data = new Uint8Array(size * size * 4);
@@ -131,23 +133,21 @@ export function radialDirections() {
     }
   }
 
-  cachedRadial = new DataTexture(
+  const texture = new DataTexture(
     data,
     size,
     size,
     RGBAFormat,
     UnsignedByteType
   );
-  cachedRadial.magFilter = LinearFilter;
-  cachedRadial.minFilter = LinearFilter;
-  cachedRadial.generateMipmaps = false;
-  cachedRadial.needsUpdate = true;
-  return cachedRadial;
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+  return texture;
 }
 
-export function hubPrintTexture() {
-  if (cachedHubPrint) return cachedHubPrint;
-
+function createHubPrintTexture() {
   const size = 512;
   const center = size / 2;
   const scale = (r: number) => (r * center) / DISC_HUB_RADIUS;
@@ -161,6 +161,25 @@ export function hubPrintTexture() {
     ctx.stroke();
   }
 
-  cachedHubPrint = canvasToTexture(canvas);
-  return cachedHubPrint;
+  return canvasToTexture(canvas);
+}
+
+export function createSurfaceTextures(): SurfaceTextures {
+  const filmNormal = createFilmNormal();
+  const contactShadow = createContactShadowTexture();
+  const radialDirections = createRadialDirections();
+  const hubPrint = createHubPrintTexture();
+
+  return {
+    filmNormal,
+    contactShadow,
+    radialDirections,
+    hubPrint,
+    dispose() {
+      disposeTexture(filmNormal);
+      disposeTexture(contactShadow);
+      disposeTexture(radialDirections);
+      disposeTexture(hubPrint);
+    },
+  };
 }

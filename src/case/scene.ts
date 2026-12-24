@@ -7,6 +7,7 @@ import { coverTexture } from "./art/cover";
 import { labelTextures } from "./art/label";
 import { noteTexture, tapeTexture } from "./art/note";
 import { spineTexture } from "./art/spine";
+import { createSurfaceTextures } from "./art/surfaces";
 import {
   CAMERA_DISTANCE,
   CASE_HEIGHT,
@@ -20,8 +21,8 @@ import {
   createKeyLight,
   createRenderer,
 } from "./environment";
-import { getCaseGeometries } from "./geometry";
-import { createCaseMaterials, getSharedMaterials } from "./materials";
+import { createCaseGeometries } from "./geometry";
+import { createCaseMaterials, createSharedMaterials } from "./materials";
 import { snapRigToPose, stepCaseRig, updateContactShadow } from "./motion";
 import {
   computeDockPoses,
@@ -42,14 +43,17 @@ export function createCaseScene(container: HTMLElement, fonts: ResolvedFonts) {
   const camera = createCamera();
   const studioEnv = buildStudioEnvironment(renderer);
   const discEnv = buildDiscEnvironment(renderer);
+  const keyLight = createKeyLight();
   scene.environment = studioEnv.texture;
-  scene.add(createKeyLight());
+  scene.add(keyLight);
 
-  const shared = getSharedMaterials();
-  const materials = createCaseMaterials(shared.white1x1);
+  const surfaces = createSurfaceTextures();
+  const shared = createSharedMaterials(surfaces);
+  const materials = createCaseMaterials(shared.white1x1, surfaces);
   materials.label.envMap = discEnv.texture;
   materials.rim.envMap = discEnv.texture;
-  const rig = buildCaseRig(getCaseGeometries(), shared, materials);
+  const geometries = createCaseGeometries();
+  const rig = buildCaseRig(geometries, shared, materials);
   scene.add(rig.contactShadow);
   scene.add(rig.holder);
 
@@ -217,9 +221,24 @@ export function createCaseScene(container: HTMLElement, fonts: ResolvedFonts) {
       rig.noteGroup.visible = false;
       hasNote = false;
 
-      home = dock
-        ? computeDockPoses(dock, camera, width, height, VIEW_HEIGHT / height)
-        : null;
+      if (dock) {
+        const rect = canvas.getBoundingClientRect();
+        const localDock: CaseDock = {
+          x: dock.x - rect.left,
+          y: dock.y - rect.top,
+          width: dock.width,
+          height: dock.height,
+        };
+        home = computeDockPoses(
+          localDock,
+          camera,
+          width,
+          height,
+          VIEW_HEIGHT / height
+        );
+      } else {
+        home = null;
+      }
 
       active = true;
       open = false;
@@ -340,9 +359,15 @@ export function createCaseScene(container: HTMLElement, fonts: ResolvedFonts) {
       active = false;
       cancelLoop();
       materials.dispose();
+      shared.dispose();
+      surfaces.dispose();
+      geometries.dispose();
+      keyLight.shadow.map?.dispose();
+      keyLight.dispose();
       studioEnv.dispose();
       discEnv.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       canvas.remove();
     },
   };

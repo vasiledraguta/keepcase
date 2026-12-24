@@ -10,12 +10,7 @@ import {
   Vector2,
 } from "three";
 import { disposeTexture } from "./art/canvas";
-import {
-  contactShadowTexture,
-  filmNormal,
-  hubPrintTexture,
-  radialDirections,
-} from "./art/surfaces";
+import type { SurfaceTextures } from "./art/surfaces";
 
 export interface SharedMaterials {
   white1x1: DataTexture;
@@ -24,15 +19,14 @@ export interface SharedMaterials {
   matte: MeshStandardMaterial;
   hubPrint: MeshStandardMaterial;
   paper: MeshStandardMaterial;
+  dispose: () => void;
 }
 
 const FILM_NORMAL_SCALE = new Vector2(0.1, 0.1);
 
-let cachedSharedMaterials: SharedMaterials | null = null;
-
-export function getSharedMaterials(): SharedMaterials {
-  if (cachedSharedMaterials) return cachedSharedMaterials;
-
+export function createSharedMaterials(
+  surfaces: SurfaceTextures
+): SharedMaterials {
   const white1x1 = new DataTexture(
     new Uint8Array([255, 255, 255, 255]),
     1,
@@ -42,48 +36,60 @@ export function getSharedMaterials(): SharedMaterials {
   );
   white1x1.needsUpdate = true;
 
-  cachedSharedMaterials = {
-    white1x1,
-    plastic: new MeshPhysicalMaterial({
-      color: "#0b0b0c",
-      roughness: 0.34,
-      clearcoat: 0.4,
-      clearcoatRoughness: 0.3,
-    }),
-    clear: new MeshPhysicalMaterial({
-      color: "#dfe7ec",
-      transparent: true,
-      opacity: 0.28,
-      roughness: 0.08,
-      clearcoat: 1,
-      depthWrite: false,
-    }),
-    matte: new MeshStandardMaterial({
-      color: "#050505",
-      roughness: 0.75,
-    }),
-    hubPrint: new MeshStandardMaterial({
-      map: hubPrintTexture(),
-      transparent: true,
-      roughness: 0.55,
-      depthWrite: false,
-    }),
-    paper: new MeshStandardMaterial({
-      color: "#ecebe6",
-      roughness: 0.8,
-    }),
-  };
+  const plastic = new MeshPhysicalMaterial({
+    color: "#0b0b0c",
+    roughness: 0.34,
+    clearcoat: 0.4,
+    clearcoatRoughness: 0.3,
+  });
+  const clear = new MeshPhysicalMaterial({
+    color: "#dfe7ec",
+    transparent: true,
+    opacity: 0.28,
+    roughness: 0.08,
+    clearcoat: 1,
+    depthWrite: false,
+  });
+  const matte = new MeshStandardMaterial({
+    color: "#050505",
+    roughness: 0.75,
+  });
+  const hubPrint = new MeshStandardMaterial({
+    map: surfaces.hubPrint,
+    transparent: true,
+    roughness: 0.55,
+    depthWrite: false,
+  });
+  const paper = new MeshStandardMaterial({
+    color: "#ecebe6",
+    roughness: 0.8,
+  });
 
-  return cachedSharedMaterials;
+  return {
+    white1x1,
+    plastic,
+    clear,
+    matte,
+    hubPrint,
+    paper,
+    dispose() {
+      plastic.dispose();
+      clear.dispose();
+      matte.dispose();
+      hubPrint.dispose();
+      paper.dispose();
+      white1x1.dispose();
+    },
+  };
 }
 
-function createFilmMaterial(placeholder: Texture) {
+function createFilmMaterial(placeholder: Texture, surfaces: SurfaceTextures) {
   return new MeshPhysicalMaterial({
     map: placeholder,
     roughness: 0.55,
     clearcoat: 1,
     clearcoatRoughness: 0.05,
-    clearcoatNormalMap: filmNormal(),
+    clearcoatNormalMap: surfaces.filmNormal,
     clearcoatNormalScale: FILM_NORMAL_SCALE,
   });
 }
@@ -97,10 +103,13 @@ type TextureSlot =
   | "page"
   | "tape";
 
-export function createCaseMaterials(placeholder: DataTexture) {
-  const cover = createFilmMaterial(placeholder);
-  const back = createFilmMaterial(placeholder);
-  const spine = createFilmMaterial(placeholder);
+export function createCaseMaterials(
+  placeholder: DataTexture,
+  surfaces: SurfaceTextures
+) {
+  const cover = createFilmMaterial(placeholder, surfaces);
+  const back = createFilmMaterial(placeholder, surfaces);
+  const spine = createFilmMaterial(placeholder, surfaces);
   const rim = new MeshPhysicalMaterial({
     color: "#c3c8ce",
     metalness: 0.7,
@@ -116,7 +125,7 @@ export function createCaseMaterials(placeholder: DataTexture) {
     roughness: 1,
     metalness: 1,
     anisotropy: 0.8,
-    anisotropyMap: radialDirections(),
+    anisotropyMap: surfaces.radialDirections,
     iridescence: 0.3,
     iridescenceIOR: 1.5,
     iridescenceThicknessMinimum: 260,
@@ -139,7 +148,7 @@ export function createCaseMaterials(placeholder: DataTexture) {
     roughness: 0.35,
   });
   const shadow = new MeshBasicMaterial({
-    map: contactShadowTexture(),
+    map: surfaces.contactShadow,
     transparent: true,
     depthWrite: false,
     opacity: 0,

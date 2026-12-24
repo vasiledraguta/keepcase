@@ -44,6 +44,7 @@ export interface CaseGeometries {
   page: PlaneGeometry;
   tapes: BufferGeometry;
   shadowPlane: PlaneGeometry;
+  dispose: () => void;
 }
 
 function roundedRect(width: number, height: number, radius: number) {
@@ -207,11 +208,7 @@ function discParts() {
   return { discMetal, discClear };
 }
 
-let cachedGeometries: CaseGeometries | null = null;
-
-export function getCaseGeometries(): CaseGeometries {
-  if (cachedGeometries) return cachedGeometries;
-
+export function createCaseGeometries(): CaseGeometries {
   const outline = () =>
     roundedRect(
       CASE_WIDTH - 2 * BEVEL_SIZE,
@@ -264,28 +261,55 @@ export function getCaseGeometries(): CaseGeometries {
   };
   const tapes = mergeGeometries([makeTape(-1), makeTape(1)], true);
 
-  cachedGeometries = {
+  const sleeve = new PlaneGeometry(
+    CASE_WIDTH - 2 * SLEEVE_INSET,
+    CASE_HEIGHT - 2 * SLEEVE_INSET
+  );
+  const spine = new PlaneGeometry(
+    CASE_DEPTH - 0.006,
+    CASE_HEIGHT - 2 * CORNER_RADIUS
+  );
+  const bookletBody = new BoxGeometry(
+    CASE_WIDTH - 0.15,
+    CASE_HEIGHT - 0.16,
+    0.008
+  );
+  const bookletFront = new PlaneGeometry(CASE_WIDTH - 0.15, CASE_HEIGHT - 0.16);
+  const discLabel = new RingGeometry(DISC_HUB_RADIUS, DISC_LABEL_RADIUS, 192, 1);
+  const discHubPrint = new RingGeometry(DISC_HOLE_RADIUS, DISC_HUB_RADIUS, 96);
+  const page = new PlaneGeometry(NOTE_PAGE.width, NOTE_PAGE.height);
+  const shadowPlane = new PlaneGeometry(1, 1);
+
+  return {
     basePlastic,
     trayMatte,
     lidPlastic,
-    sleeve: new PlaneGeometry(
-      CASE_WIDTH - 2 * SLEEVE_INSET,
-      CASE_HEIGHT - 2 * SLEEVE_INSET
-    ),
-    spine: new PlaneGeometry(
-      CASE_DEPTH - 0.006,
-      CASE_HEIGHT - 2 * CORNER_RADIUS
-    ),
-    bookletBody: new BoxGeometry(CASE_WIDTH - 0.15, CASE_HEIGHT - 0.16, 0.008),
-    bookletFront: new PlaneGeometry(CASE_WIDTH - 0.15, CASE_HEIGHT - 0.16),
+    sleeve,
+    spine,
+    bookletBody,
+    bookletFront,
     discMetal,
-    discLabel: new RingGeometry(DISC_HUB_RADIUS, DISC_LABEL_RADIUS, 192, 1),
+    discLabel,
     discClear,
-    discHubPrint: new RingGeometry(DISC_HOLE_RADIUS, DISC_HUB_RADIUS, 96),
-    page: new PlaneGeometry(NOTE_PAGE.width, NOTE_PAGE.height),
+    discHubPrint,
+    page,
     tapes,
-    shadowPlane: new PlaneGeometry(1, 1),
+    shadowPlane,
+    dispose() {
+      basePlastic.dispose();
+      trayMatte.dispose();
+      lidPlastic.dispose();
+      sleeve.dispose();
+      spine.dispose();
+      bookletBody.dispose();
+      bookletFront.dispose();
+      discMetal.dispose();
+      discLabel.dispose();
+      discClear.dispose();
+      discHubPrint.dispose();
+      page.dispose();
+      tapes.dispose();
+      shadowPlane.dispose();
+    },
   };
-
-  return cachedGeometries;
 }
