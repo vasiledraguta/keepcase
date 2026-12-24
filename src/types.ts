@@ -67,7 +67,6 @@ export interface CaseItem {
 
 export interface CaseBackDetails {
   blurb?: string;
-  note?: string;
   developer?: string;
   publisher?: string;
   /** Screenshot URLs drawn on the back cover. */
@@ -80,8 +79,6 @@ export interface CaseFonts {
   sans?: string;
   /** Monospace font stack for metadata, credits, and disc ring etching. */
   mono?: string;
-  /** Handwritten font stack for the taped note inside the case. */
-  hand?: string;
 }
 
 export interface CaseState {
@@ -101,7 +98,7 @@ export interface CaseViewerHooks {
 export interface CaseViewerOptions {
   /** Custom font stacks used on canvas-rendered textures. */
   fonts?: CaseFonts;
-  /** Optional async loader for back-cover details and note text when a case opens. */
+  /** Optional async loader for back-cover details when a case opens. */
   loadDetails?: (id: string) => Promise<CaseBackDetails | null | undefined>;
   /** Fired whenever the active case changes (item id when shown, null when closed). */
   onActiveChange?: (id: string | null) => void;
@@ -119,8 +116,6 @@ export interface CaseViewer {
   show(item: CaseItem, dock?: CaseDockSource, hooks?: CaseViewerHooks): void;
   /** Close the currently open case, returning it to its dock if one was provided. */
   requestClose(): void;
-  /** Update the handwritten note inside the currently active case. */
-  setNote(id: string, note: string | undefined): void;
   /** Update back-cover details and screenshots for the currently active case. */
   setBack(id: string, details: CaseBackDetails): void;
   /** Preload a case's images and fonts ahead of showing it. */

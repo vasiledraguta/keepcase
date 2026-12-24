@@ -58,7 +58,6 @@ export const DEMO_GAMES: DemoGame[] = [
     {
       blurb:
         "Four dishes. One desert. A signal that arrives eleven minutes before it is sent. Tune the array, map the sky, and answer the only voice out there: your own.",
-      note: "Rainy Saturday, corner shop, last copy.\nStill the best intro ever made.",
     }
   ),
   game(
@@ -92,7 +91,6 @@ export const DEMO_GAMES: DemoGame[] = [
     {
       blurb:
         "Twice a day the sea gives the seabed back. Row out, walk the bones of old giants, and be home before the water is.",
-      note: "Play it with headphones.\nCall me when you reach the lamp.",
     }
   ),
   game(
@@ -124,7 +122,6 @@ export const DEMO_GAMES: DemoGame[] = [
     {
       blurb:
         "Forty miles of sun-bleached coast, no finish line. Chain corners, chase the light, and keep the needle warm until it sets.",
-      note: "Summer 2004. Shared this one with my brother.",
     }
   ),
 ];

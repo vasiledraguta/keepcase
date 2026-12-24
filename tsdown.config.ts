@@ -4,7 +4,6 @@ export default defineConfig({
   entry: {
     index: "src/index.ts",
     dialog: "src/dialog.ts",
-    notes: "src/notes.ts",
   },
   format: ["esm"],
   fixedExtension: false,

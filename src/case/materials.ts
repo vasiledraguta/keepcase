@@ -179,9 +179,7 @@ type TextureSlot =
   | "back"
   | "spine"
   | "label"
-  | "labelSurface"
-  | "page"
-  | "tape";
+  | "labelSurface";
 
 export function createCaseMaterials(
   { white1x1: placeholder, black1x1 }: SharedMaterials,
@@ -230,17 +228,6 @@ export function createCaseMaterials(
     map: placeholder,
     roughness: 0.45,
   });
-  const page = new MeshStandardMaterial({
-    map: placeholder,
-    alphaTest: 0.5,
-    roughness: 0.92,
-  });
-  const tape = new MeshStandardMaterial({
-    map: placeholder,
-    transparent: true,
-    depthWrite: false,
-    roughness: 0.35,
-  });
   const shadow = new MeshBasicMaterial({
     map: surfaces.contactShadow,
     transparent: true,
@@ -254,8 +241,6 @@ export function createCaseMaterials(
     spine,
     label,
     bookletFront,
-    page,
-    tape,
     shadow,
   };
 
@@ -266,8 +251,6 @@ export function createCaseMaterials(
     spine: null,
     label: null,
     labelSurface: null,
-    page: null,
-    tape: null,
   };
 
   const own = (slot: TextureSlot, texture: Texture | null) => {
@@ -277,7 +260,7 @@ export function createCaseMaterials(
   };
 
   const clearTextures = () => {
-    const mapped = [cover, bookletFront, back, spine, label, page, tape];
+    const mapped = [cover, bookletFront, back, spine, label];
     for (const material of mapped) material.map = placeholder;
     label.roughnessMap = placeholder;
     label.metalnessMap = placeholder;
@@ -323,10 +306,6 @@ export function createCaseMaterials(
       label.metalnessMap = channels;
       label.iridescenceMap = channels;
       label.color.set("#ffffff");
-    },
-    setNote(pageTex: Texture | null, tapeTex: Texture | null) {
-      page.map = own("page", pageTex);
-      tape.map = own("tape", tapeTex);
     },
     clearTextures,
     dispose,

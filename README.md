@@ -29,11 +29,11 @@ const cases = attachCases("[data-game]", {
 ```
 
 - **`item`** returns the `CaseItem` for a trigger. Only `id`, `title`, and `cover` are required. See [Making a Case Look Real](#making-a-case-look-real) for the rest.
-- **`details`** loads the back-cover text, screenshots, and note. Results are cached per id.
+- **`details`** loads the back-cover text and screenshots. Results are cached per id.
 - **`fonts`** accepts font stacks or a single CSS variable such as `"var(--font-sans)"`.
 - **`dialog`** is an optional `<dialog>` of your own, for adding extra markup. Mark its close button with `data-case-close`; without one, a plain button is added.
 
-Triggers are read once, so call `cases.destroy()` and attach again if the list changes. The returned object also has `open(el)`, `close()`, `details(id)`, and `setNote(id, note)`. Use `<button>` elements as triggers so they work from the keyboard.
+Triggers are read once, so call `cases.destroy()` and attach again if the list changes. The returned object also has `open(el)`, `close()`, and `details(id)`. Use `<button>` elements as triggers so they work from the keyboard.
 
 ## Making a Case Look Real
 
@@ -76,7 +76,6 @@ const viewer = createCaseViewer(document.getElementById("viewer-root")!, {
   fonts: {
     sans: "Inter, system-ui, sans-serif",
     mono: "JetBrains Mono, ui-monospace, monospace",
-    hand: "Caveat, cursive",
   },
   loadDetails: async (id) => {
     const res = await fetch(`/games/${id}.json`);
@@ -116,20 +115,6 @@ Because cover art, disc logos, and screenshots are uploaded to WebGL textures an
 ### Docking to a Shelf Element
 
 Pass a `CaseDock` (`{ x, y, width, height }` from `element.getBoundingClientRect()`) as the second argument to `viewer.show(item, dock, hooks)` to animate the case pulling out of and returning to a spine on a shelf. Pass a function that returns the rect if the page can move while the case is out; it is measured again on the way back. Coordinates are automatically converted relative to the viewer container.
-
-### Note Wrapping Helpers (Zero Three.js)
-
-If you build a note editor alongside the viewer, import the layout constants and `wrapNote` from the lightweight `@draguta/keepcase/notes` entry point (safe for Node/SSR and client):
-
-```ts
-import {
-  NOTE_COLS,
-  NOTE_ROWS,
-  MAX_NOTE,
-  wrapNote,
-  noteRows,
-} from "@draguta/keepcase/notes";
-```
 
 ## Local Development
 

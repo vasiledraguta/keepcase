@@ -37,10 +37,6 @@
       "types": "./dist/dialog.d.ts",
       "import": "./dist/dialog.js"
     },
-    "./notes": {
-      "types": "./dist/notes.d.ts",
-      "import": "./dist/notes.js"
-    },
     "./styles.css": "./dist/styles.css"
   },
   "sideEffects": [

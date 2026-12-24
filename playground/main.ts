@@ -37,7 +37,6 @@ const viewer = createCaseViewer(find("stage"), {
   pace,
   fonts: {
     sans: "Archivo, system-ui, sans-serif",
-    hand: '"Reenie Beanie", cursive',
   },
   loadDetails: demoDetails,
 });

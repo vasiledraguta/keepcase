@@ -21,7 +21,6 @@ export interface AttachedCases {
   open(trigger: HTMLElement): void;
   close(): void;
   details(id: string): Promise<CaseBackDetails>;
-  setNote(id: string, note: string | undefined): void;
   destroy(): void;
 }
 
@@ -187,13 +186,6 @@ export function attachCases(
     open,
     close,
     details,
-    setNote(id, note) {
-      detailsCache.set(
-        id,
-        details(id).then((loaded) => ({ ...loaded, note }))
-      );
-      void viewer?.then((loaded) => loaded.setNote(id, note));
-    },
     destroy() {
       listeners.abort();
       clearTimeout(warmTimer);

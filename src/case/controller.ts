@@ -1,4 +1,4 @@
-import { loadHandFont, loadPrimaryFonts, resolveFonts } from "../fonts";
+import { loadPrimaryFonts, resolveFonts } from "../fonts";
 import { loadImage } from "../images";
 import type {
   CaseBackDetails,
@@ -27,13 +27,6 @@ function createBox() {
   return box;
 }
 
-function createLiveNote() {
-  const liveNote = document.createElement("p");
-  liveNote.className = "keepcase-sr-only";
-  liveNote.setAttribute("aria-live", "polite");
-  return liveNote;
-}
-
 interface Session {
   item: CaseItem;
   hooks: CaseViewerHooks;
@@ -44,8 +37,6 @@ interface Session {
   inspecting: boolean;
   swapping: boolean;
   closing: boolean;
-  note: string | undefined;
-  noteSet: boolean;
   back: CaseBackDetails | null;
 }
 
@@ -69,12 +60,10 @@ export function createCaseViewer(
 ): CaseViewer {
   const fonts = resolveFonts(options.fonts);
   const box = createBox();
-  const liveNote = createLiveNote();
   const scene = createCaseScene(box, fonts, options.pace ?? 1);
   if (options.warmUp !== false) {
     void scene.warmUp();
   }
-  box.appendChild(liveNote);
   container.appendChild(box);
 
   let destroyed = false;
@@ -90,41 +79,18 @@ export function createCaseViewer(
     box.setAttribute("aria-pressed", String(current?.open ?? false));
     if (!current) {
       box.removeAttribute("aria-label");
-      liveNote.textContent = "";
       return;
     }
-    const { item, note, open } = current;
     box.setAttribute(
       "aria-label",
-      `${item.title} case${note ? ", with a note inside" : ""}. drag or use a and d to spin, f to flip, left and right arrows for the previous or next game, enter to open, e to take the disc out, escape to put it back`
+      `${current.item.title} case. drag or use a and d to spin, f to flip, left and right arrows for the previous or next game, enter to open, e to take the disc out, escape to put it back`
     );
-    liveNote.textContent = note && open ? `note inside: ${note}` : "";
   };
 
   const announce = (id: string | null) => {
     if (id === announcedId) return;
     announcedId = id;
     options.onActiveChange?.(id);
-  };
-
-  const drawNote = (session: Session) => {
-    const { item, img, note, swapping } = session;
-    if (!img || swapping) return;
-    if (!note) {
-      scene.setNote(item.id, undefined);
-      return;
-    }
-    void loadHandFont(fonts).then(() => {
-      if (session === current && session.note === note) {
-        scene.setNote(item.id, note);
-      }
-    });
-  };
-
-  const applyNote = (session: Session, note: string | undefined) => {
-    session.note = note;
-    updateAria();
-    drawNote(session);
   };
 
   const drawBack = async (session: Session) => {
@@ -357,7 +323,6 @@ export function createCaseViewer(
     displayed = session;
     retire(outgoing);
     if (session !== current) return;
-    if (session.note) drawNote(session);
     void drawBack(session);
     hooks.onShown?.();
     if (session !== current) return;
@@ -365,7 +330,6 @@ export function createCaseViewer(
 
     const details = await pendingDetails;
     if (session !== current) return;
-    if (!session.noteSet && details.note) applyNote(session, details.note);
     if (!session.back) {
       session.back = details;
       void drawBack(session);
@@ -401,8 +365,6 @@ export function createCaseViewer(
       inspecting: false,
       swapping: swap,
       closing: false,
-      note: undefined,
-      noteSet: false,
       back: null,
     };
     current = session;
@@ -413,15 +375,8 @@ export function createCaseViewer(
     void present(session, swap);
   };
 
-  const setNote = (id: string, note: string | undefined) => {
-    if (current?.item.id !== id) return;
-    current.noteSet = true;
-    applyNote(current, note);
-  };
-
   const setBack = (id: string, details: CaseBackDetails) => {
     if (current?.item.id !== id) return;
-    if (details.note !== undefined) setNote(id, details.note || undefined);
     current.back = details;
     void drawBack(current);
   };
@@ -450,7 +405,6 @@ export function createCaseViewer(
   return {
     show,
     requestClose,
-    setNote,
     setBack,
     preload,
     warmUp,

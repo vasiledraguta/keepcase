@@ -5,7 +5,6 @@ import type { CaseBackDetails, CaseDock, CaseItem } from "../types";
 import { type BackImages, backTexture } from "./art/back";
 import { coverTexture } from "./art/cover";
 import { labelTextures } from "./art/label";
-import { noteTexture, tapeTexture } from "./art/note";
 import { spineTexture } from "./art/spine";
 import { createSurfaceTextures } from "./art/surfaces";
 import {
@@ -142,7 +141,6 @@ export function createCaseScene(
   let open = false;
   let lifted = false;
   let inspecting = false;
-  let hasNote = false;
   let stage: Stage = "dock";
   let away = false;
   let mood: Mood = "rest";
@@ -217,7 +215,6 @@ export function createCaseScene(
       stage,
       open: open || !isSeated(),
       lifted,
-      hasNote,
       inspecting: inspecting && (!isSeated() || springs.lid.value < LID_CLEAR),
       spin,
       discTurn,
@@ -241,7 +238,7 @@ export function createCaseScene(
   };
 
   const pose = () => {
-    applySprings(rig, springs, hasNote);
+    applySprings(rig, springs);
     updateContactShadow(rig, springs, materials.shadow, center.y);
     scene.environmentRotation.set(
       springs.lightX.value,
@@ -312,7 +309,7 @@ export function createCaseScene(
   };
 
   const revealAll = () => {
-    const groups = [rig.root, rig.disc, rig.booklet, rig.note];
+    const groups = [rig.root, rig.disc, rig.booklet];
     const visible = groups.map((group) => group.visible);
     for (const group of groups) group.visible = true;
     return () => groups.forEach((group, i) => (group.visible = visible[i]));
@@ -393,7 +390,6 @@ export function createCaseScene(
           invalidate();
         });
       };
-      hasNote = false;
     };
   };
 
@@ -537,17 +533,6 @@ export function createCaseScene(
     ) {
       if (!active || disposed) return;
       materials.setBack(backTexture(img, item, details, images, fonts));
-      invalidate();
-    },
-
-    setNote(seed: string, text: string | undefined) {
-      if (!active || disposed) return;
-      hasNote = Boolean(text);
-      if (text) {
-        materials.setNote(noteTexture(text, seed, fonts), tapeTexture(seed));
-      } else {
-        materials.setNote(null, null);
-      }
       invalidate();
     },
 

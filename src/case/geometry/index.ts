@@ -7,7 +7,6 @@ import {
   RingGeometry,
   Vector2,
 } from "three";
-import { NOTE_PAGE } from "../../notes";
 import {
   BOOKLET_HEIGHT,
   BOOKLET_WIDTH,
@@ -75,21 +74,6 @@ function discBody() {
   return merge(parts);
 }
 
-function noteTapes() {
-  return merge(
-    [-1, 1].map((side) => {
-      const tape = new PlaneGeometry(0.3, 0.09);
-      tape.rotateZ(-side * 0.7);
-      tape.translate(
-        side * (NOTE_PAGE.width / 2 - 0.05),
-        NOTE_PAGE.height / 2 - 0.04,
-        0.0012
-      );
-      return tape;
-    })
-  );
-}
-
 export function createCaseGeometries() {
   const geometries = {
     base: baseShell(),
@@ -103,8 +87,6 @@ export function createCaseGeometries() {
     discFace: new RingGeometry(DISC_HUB_RADIUS, DISC_LABEL_RADIUS, 192, 1),
     discBody: discBody(),
     discHubPrint: new RingGeometry(DISC_HOLE_RADIUS, DISC_HUB_RADIUS, 96),
-    page: new PlaneGeometry(NOTE_PAGE.width, NOTE_PAGE.height),
-    tapes: noteTapes(),
     shadowPlane: new PlaneGeometry(1, 1),
     halfTarget: new BoxGeometry(CASE_WIDTH, CASE_HEIGHT, CASE_DEPTH / 2),
     discTarget: new CylinderGeometry(

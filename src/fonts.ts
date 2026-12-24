@@ -3,13 +3,11 @@ import type { CaseFonts } from "./types";
 export interface ResolvedFonts {
   sans: string;
   mono: string;
-  hand: string;
 }
 
 export const DEFAULT_FONTS: ResolvedFonts = {
   sans: "system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
   mono: "ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace",
-  hand: "cursive",
 };
 
 function resolveStack(stack = "") {
@@ -25,12 +23,10 @@ export function resolveFonts(fonts?: CaseFonts): ResolvedFonts {
   return {
     sans: resolveStack(fonts?.sans) || DEFAULT_FONTS.sans,
     mono: resolveStack(fonts?.mono) || DEFAULT_FONTS.mono,
-    hand: resolveStack(fonts?.hand) || DEFAULT_FONTS.hand,
   };
 }
 
 const primaryLoads = new Map<string, Promise<unknown>>();
-const handLoads = new Map<string, Promise<unknown>>();
 
 export function loadPrimaryFonts(fonts: ResolvedFonts): Promise<unknown> {
   if (typeof document === "undefined" || !("fonts" in document)) {
@@ -44,18 +40,6 @@ export function loadPrimaryFonts(fonts: ResolvedFonts): Promise<unknown> {
       document.fonts.load(`500 8px ${fonts.mono}`),
     ]).catch(() => null);
     primaryLoads.set(key, pending);
-  }
-  return pending;
-}
-
-export function loadHandFont(fonts: ResolvedFonts): Promise<unknown> {
-  if (typeof document === "undefined" || !("fonts" in document)) {
-    return Promise.resolve();
-  }
-  let pending = handLoads.get(fonts.hand);
-  if (!pending) {
-    pending = document.fonts.load(`500 64px ${fonts.hand}`).catch(() => null);
-    handLoads.set(fonts.hand, pending);
   }
   return pending;
 }

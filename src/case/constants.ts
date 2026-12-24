@@ -17,7 +17,6 @@ export const SLEEVE_HEIGHT = CASE_HEIGHT - 0.056;
 export const SLEEVE_X = (FOLD_RADIUS - 0.03) / 2;
 
 export const LID_OPEN_ANGLE = -2.5;
-export const LID_FLAT_ANGLE = -2.98;
 export const SPINE_SHARE = 0.46;
 
 export const BOOKLET_WIDTH = CASE_WIDTH - 0.13;

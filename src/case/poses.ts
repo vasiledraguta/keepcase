@@ -8,7 +8,6 @@ import {
   DISC_Z,
   HINGE_RADIUS,
   HINGE_SPAN,
-  LID_FLAT_ANGLE,
   LID_OPEN_ANGLE,
   PULL_DISTANCE,
   SPINE_SHARE,
@@ -52,7 +51,6 @@ interface PoseInputs {
   stage: Stage;
   open: boolean;
   lifted: boolean;
-  hasNote: boolean;
   inspecting: boolean;
   spin: number;
   discTurn: number;
@@ -62,6 +60,7 @@ interface PoseInputs {
 }
 
 export const REST_TURN = 0.3;
+const OPEN_TURN = -0.3;
 const INSPECT = { x: 0, y: 0.19, z: 1.5 };
 const SEATED = {
   discX: 0,
@@ -139,7 +138,6 @@ export function computeTargetPose({
   stage,
   open,
   lifted,
-  hasNote,
   inspecting,
   spin,
   discTurn,
@@ -157,21 +155,19 @@ export function computeTargetPose({
   }
 
   if (open) {
-    const facing = hasNote ? -0.1 : -0.3;
-    const lid = hasNote ? LID_FLAT_ANGLE : LID_OPEN_ANGLE;
-    const pivot = spreadCenter(lid);
-    const cos = Math.cos(facing);
-    const sin = Math.sin(facing);
+    const pivot = spreadCenter(LID_OPEN_ANGLE);
+    const cos = Math.cos(OPEN_TURN);
+    const sin = Math.sin(OPEN_TURN);
     const pose = {
       px: center.x + openFit * (0.7 + pivot.x * cos + pivot.z * sin),
       py: center.y,
       pz: openFit * (pivot.z * cos - pivot.x * sin),
-      ry: facing + spin,
+      ry: OPEN_TURN + spin,
       rz: 0,
       scale: openFit,
       offsetX: -pivot.x,
       offsetZ: -pivot.z,
-      lid,
+      lid: LID_OPEN_ANGLE,
     };
     if (!inspecting) return { ...pose, ...SEATED };
     const near = 1 - INSPECT.z / CAMERA_DISTANCE;

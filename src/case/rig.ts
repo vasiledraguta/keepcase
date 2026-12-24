@@ -22,7 +22,6 @@ export interface CaseRig {
   lidHinge: Group;
   disc: Group;
   booklet: Group;
-  note: Group;
   contactShadow: Mesh;
   targets: { shell: Mesh[]; disc: Mesh };
   setLid(angle: number): void;
@@ -110,15 +109,7 @@ export function buildCaseRig(
   bookletFront.rotation.y = Math.PI;
   booklet.add(solid(geometries.bookletBody, shared.paper), bookletFront);
 
-  const note = new Group();
-  note.position.set(-0.03, 0.02, inside - 0.0125);
-  note.rotation.set(0, Math.PI, 0.025);
-  note.visible = false;
-  note.add(
-    solid(geometries.page, materials.page, false),
-    solid(geometries.tapes, materials.tape, false)
-  );
-  lid.add(booklet, note);
+  lid.add(booklet);
 
   const target = (geometry: BufferGeometry, parent: Group, z = 0) => {
     const mesh = new Mesh(geometry, shared.paper);
@@ -143,7 +134,6 @@ export function buildCaseRig(
     lidHinge,
     disc,
     booklet,
-    note,
     contactShadow,
     targets,
     setLid(angle) {

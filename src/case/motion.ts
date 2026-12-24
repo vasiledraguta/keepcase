@@ -185,11 +185,7 @@ export function stepSprings(
   return { moving, ambient };
 }
 
-export function applySprings(
-  rig: CaseRig,
-  springs: CaseSprings,
-  hasNote: boolean
-) {
+export function applySprings(rig: CaseRig, springs: CaseSprings) {
   const at = (key: keyof CaseSprings) => springs[key].value;
   rig.stage.rotation.set(at("tiltX"), at("tiltY"), 0);
   rig.holder.position.set(at("px"), at("py"), at("pz"));
@@ -203,7 +199,6 @@ export function applySprings(
   const interiorVisible = Math.abs(at("lid")) > 0.004;
   rig.disc.visible = interiorVisible;
   rig.booklet.visible = interiorVisible;
-  rig.note.visible = interiorVisible && hasNote;
 }
 
 export function updateContactShadow(
