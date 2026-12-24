@@ -34,6 +34,7 @@ interface Session {
   direction: 1 | -1;
   img: HTMLImageElement | null;
   open: boolean;
+  reopen: boolean;
   inspecting: boolean;
   swapping: boolean;
   closing: boolean;
@@ -116,6 +117,7 @@ export function createCaseViewer(
   const setOpen = (open: boolean) => {
     if (!current) return;
     current.open = open;
+    current.reopen = false;
     current.inspecting = false;
     scene.setOpen(open);
     updateAria();
@@ -130,8 +132,9 @@ export function createCaseViewer(
   };
 
   const turn = (radians: number) => {
-    if (isBusy()) return;
-    if (current?.inspecting) {
+    if (!current || isBusy()) return;
+    current.reopen = false;
+    if (current.inspecting) {
       scene.setDiscTurn(scene.getDiscTurn() + radians, true);
     } else {
       scene.setSpin(scene.getSpin() + radians, true);
@@ -148,8 +151,9 @@ export function createCaseViewer(
   };
 
   const flip = () => {
-    if (isBusy()) return;
-    if (current?.inspecting) {
+    if (!current || isBusy()) return;
+    current.reopen = false;
+    if (current.inspecting) {
       scene.setDiscTurn(snapToFace(scene.getDiscTurn(), Math.PI) + Math.PI);
     } else {
       scene.setSpin(snapToFace(scene.getSpin(), Math.PI) - Math.PI);
@@ -326,10 +330,21 @@ export function createCaseViewer(
     const onDocked = () => {
       if (current?.closing) finish(current);
     };
+    const onArrived = () => {
+      if (session !== current || session.closing || !session.reopen) return;
+      setOpen(true);
+    };
     session.img = cover;
     if (swap) {
       await new Promise<void>((resolve) => {
-        scene.swapCase(art, dock, session.direction, onDocked, resolve);
+        scene.swapCase(
+          art,
+          dock,
+          session.direction,
+          onDocked,
+          resolve,
+          onArrived
+        );
       });
       if (session !== current) return;
       session.swapping = false;
@@ -362,6 +377,7 @@ export function createCaseViewer(
     const previous = current;
     const shown = displayed;
     const swap = shown !== null && scene.isPresent() && !previous?.closing;
+    const reopen = swap && Boolean(previous?.open || previous?.reopen);
     if (swap) {
       input.stopSpin();
       current = null;
@@ -379,6 +395,7 @@ export function createCaseViewer(
       direction: stepDirection,
       img: null,
       open: false,
+      reopen,
       inspecting: false,
       swapping: swap,
       closing: false,

@@ -57,14 +57,14 @@ Every field below is optional, and each one adds a printed or moulded detail.
 
 Drag to spin, click to open, and click the disc to take it out. From the keyboard:
 
-| Key       | Action                                          |
-| --------- | ----------------------------------------------- |
-| `Enter`   | Open or close                                   |
-| `F`       | Flip the case, or the disc when it is out       |
-| `E`       | Take the disc out or put it back                |
-| `A` / `D` | Spin                                            |
-| `←` / `→` | Previous or next case                           |
-| `Esc`     | Put the disc back, close the case, then dismiss |
+| Key       | Action                                                 |
+| --------- | ------------------------------------------------------ |
+| `Enter`   | Open or close                                          |
+| `F`       | Flip the case, or the disc when it is out              |
+| `E`       | Take the disc out or put it back                       |
+| `A` / `D` | Spin                                                   |
+| `←` / `→` | Previous or next case, which opens if this one is open |
+| `Esc`     | Put the disc back, close the case, then dismiss        |
 
 ## Custom Viewer
 
@@ -106,7 +106,7 @@ viewer.show({
 // viewer.destroy();
 ```
 
-The viewer also has `toggle()`, `flip()`, `toggleDisc()`, and `setPlastic({ color, translucent })` for your own buttons. Pass `onChange` in the `show` hooks to hear when the case opens or the disc comes out. Calling `show` while a case is out spins it around into the next one.
+The viewer also has `toggle()`, `flip()`, `toggleDisc()`, and `setPlastic({ color, translucent })` for your own buttons. Pass `onChange` in the `show` hooks to hear when the case opens or the disc comes out. Calling `show` while a case is out spins it around into the next one. If the case was open, the next one opens once it stops moving.
 
 To keep the case clear of your own UI, add CSS `padding` to the container. The canvas still fills the container, but the case is sized and centered inside the padding.
 
