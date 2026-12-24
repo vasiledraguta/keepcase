@@ -1,0 +1,120 @@
+---
+import { games } from "../games";
+---
+
+<nav aria-label="Games">
+  <ul class="shelf dims">
+    {games.map(({ item }) => (
+      <li>
+        <button
+          type="button"
+          class="spine"
+          aria-label={item.title}
+          style={`background-image: url(${item.spine?.image})`}
+        />
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<script>
+  const setPointing = (pointing: boolean) =>
+    document.documentElement.toggleAttribute("data-pointing", pointing);
+
+  setPointing(true);
+  window.addEventListener("pointerdown", () => setPointing(true), true);
+  window.addEventListener("keydown", () => setPointing(false), true);
+</script>
+
+<style>
+  .shelf {
+    --height: clamp(230px, 42dvh, 340px);
+    position: fixed;
+    left: var(--edge);
+    bottom: 88px;
+    display: flex;
+    gap: 3px;
+    margin: 0;
+    padding: 0 6px;
+    list-style: none;
+  }
+
+  .shelf::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 4px;
+    border-radius: 1px;
+    background: linear-gradient(
+      rgb(255 255 255 / 0.3),
+      rgb(255 255 255 / 0.08)
+    );
+    box-shadow: 0 14px 24px rgb(0 0 0 / 0.4);
+  }
+
+  .spine {
+    position: relative;
+    display: block;
+    width: calc(var(--height) * 0.0744);
+    height: var(--height);
+    padding: 0;
+    border: 0;
+    border-radius: 1px;
+    background: center / 100% 100%;
+    cursor: pointer;
+    transition: transform 200ms var(--ease-out);
+    touch-action: manipulation;
+  }
+
+  .spine::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(
+      to right,
+      rgb(0 0 0 / 0.5),
+      rgb(255 255 255 / 0.16) 22%,
+      transparent 46%,
+      rgb(0 0 0 / 0.42)
+    );
+  }
+
+  :global([data-pointing]) .spine:focus-visible {
+    outline: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .spine:hover {
+      transform: translateY(-10px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spine {
+      transition: none;
+    }
+
+    .spine:hover {
+      transform: none;
+    }
+  }
+
+  @media (width < 1000px) {
+    .shelf {
+      --height: 170px;
+      gap: 9px;
+      bottom: 72px;
+    }
+
+    .spine {
+      width: 14px;
+    }
+
+    .spine::before {
+      content: "";
+      position: absolute;
+      inset: -8px -5px;
+    }
+  }
+</style>

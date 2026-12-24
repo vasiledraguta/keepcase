@@ -1,0 +1,76 @@
+---
+import { finishes } from "../finishes";
+---
+
+<fieldset>
+  <legend>Plastic</legend>
+  {Object.entries(finishes).map(([id, { name, color = "#17171a" }]) => (
+    <label class="finish" title={name}>
+      <input type="radio" name="finish" value={id} aria-label={name} />
+      <span style={`background: ${color}`} />
+    </label>
+  ))}
+</fieldset>
+
+<style>
+  fieldset {
+    display: flex;
+    min-width: 0;
+    margin: 14px 0 0 -10px;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .finish {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 44px;
+    cursor: pointer;
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  span {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.24);
+  }
+
+  input:checked + span {
+    outline: 1.5px solid var(--text);
+    outline-offset: 3px;
+  }
+
+  input:focus-visible + span {
+    outline: 2px solid #fff;
+    outline-offset: 5px;
+  }
+
+  @media (width < 1000px) {
+    fieldset {
+      justify-content: space-between;
+      margin: 8px -8px 0;
+    }
+
+    .finish {
+      width: 30px;
+    }
+  }
+</style>
