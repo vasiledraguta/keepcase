@@ -24,6 +24,8 @@ function createBox() {
   box.tabIndex = -1;
   box.setAttribute("aria-pressed", "false");
   box.className = "game-case-stage";
+  box.style.position = "absolute";
+  box.style.inset = "0";
   return box;
 }
 
@@ -37,10 +39,17 @@ function createLiveNote() {
 function loadSpineImages(item: CaseItem): Promise<HTMLImageElement[]> {
   const sheets = item.spine?.sprite?.sheets;
   if (sheets?.length) {
-    return Promise.all(sheets.map((src) => loadImage(src, { cache: true })));
+    return Promise.all(
+      sheets.map((src) => loadImage(src, { cache: true }).catch(() => null))
+    ).then((loaded) =>
+      loaded.filter((img): img is HTMLImageElement => img !== null)
+    );
   }
   if (item.spine?.image) {
-    return loadImage(item.spine.image).then((img) => [img]);
+    return loadImage(item.spine.image).then(
+      (img) => [img],
+      () => []
+    );
   }
   return Promise.resolve([]);
 }
@@ -67,13 +76,20 @@ export function createCaseViewer(
   let hasDock = false;
   let stage: Stage = "dock";
   let session = 0;
+  let backSeq = 0;
+  let announcedId: string | null = null;
   let currentItem: CaseItem | null = null;
   let currentImg: HTMLImageElement | null = null;
   let currentNote: string | undefined;
+  let pendingBack: CaseBackDetails | null = null;
+  let pendingNote: { set: boolean; value: string | undefined } = {
+    set: false,
+    value: undefined,
+  };
   let hooks: CaseViewerHooks = {};
   const timers: number[] = [];
 
-  const isBusy = () => stage !== "present" || closing;
+  const isBusy = () => !ready || stage !== "present" || closing;
 
   const clearTimers = () => {
     for (const timer of timers) clearTimeout(timer);
@@ -97,6 +113,7 @@ export function createCaseViewer(
   const updateAria = () => {
     if (!currentItem) {
       box.removeAttribute("aria-label");
+      box.setAttribute("aria-pressed", "false");
       liveNote.textContent = "";
       return;
     }
@@ -110,34 +127,49 @@ export function createCaseViewer(
   };
 
   const announce = (id: string | null) => {
+    if (id === announcedId) return;
+    announcedId = id;
     options.onActiveChange?.(id);
   };
 
   const applyNote = (id: string, note: string | undefined) => {
     currentNote = note;
     updateAria();
+    if (!ready) return;
     if (!note) {
       scene.setNote(id, undefined);
       return;
     }
     const token = session;
     void loadHandFont(fonts).then(() => {
-      if (!destroyed && session === token && active) scene.setNote(id, note);
+      if (!destroyed && session === token && active && ready) {
+        scene.setNote(id, note);
+      }
     });
   };
 
   const applyBack = (
     token: number,
     item: CaseItem,
-    details: CaseBackDetails
+    details: CaseBackDetails,
+    includeNote: boolean
   ) => {
-    if (details.note !== undefined) {
+    if (includeNote && details.note !== undefined) {
       applyNote(item.id, details.note || undefined);
     }
+    const seq = ++backSeq;
     void Promise.all(
       (details.shots ?? []).map((src) => loadImage(src).catch(() => null))
     ).then((loaded) => {
-      if (destroyed || session !== token || !active || !currentImg) return;
+      if (
+        destroyed ||
+        session !== token ||
+        backSeq !== seq ||
+        !active ||
+        !currentImg
+      ) {
+        return;
+      }
       const shots = loaded.filter(
         (shot): shot is HTMLImageElement => shot !== null
       );
@@ -163,28 +195,37 @@ export function createCaseViewer(
 
   const finish = () => {
     if (!active) return;
+    const prevHooks = hooks;
     clearTimers();
     input.stopSpin();
     active = false;
     closing = false;
     ready = false;
     hasDock = false;
+    open = false;
     currentItem = null;
     currentImg = null;
     currentNote = undefined;
+    pendingBack = null;
+    pendingNote = { set: false, value: undefined };
+    hooks = {};
+    box.tabIndex = -1;
     scene.hideCase();
     updateAria();
     announce(null);
-    hooks.onClosed?.();
+    prevHooks.onClosed?.();
   };
 
   const requestClose = () => {
     if (destroyed || !active || closing) return;
+    const activeSession = session;
+    const activeHooks = hooks;
     closing = true;
     clearTimers();
     input.stopSpin();
-    hooks.onClosing?.();
     announce(null);
+    activeHooks.onClosing?.();
+    if (destroyed || session !== activeSession || !active) return;
 
     if (!ready || !hasDock) {
       finish();
@@ -228,6 +269,28 @@ export function createCaseViewer(
     nextHooks: CaseViewerHooks = {}
   ) => {
     if (destroyed) return;
+    if (active) {
+      const before = session;
+      const prevHooks = hooks;
+      clearTimers();
+      input.stopSpin();
+      active = false;
+      closing = false;
+      ready = false;
+      hasDock = false;
+      open = false;
+      currentItem = null;
+      currentImg = null;
+      currentNote = undefined;
+      pendingBack = null;
+      pendingNote = { set: false, value: undefined };
+      hooks = {};
+      box.tabIndex = -1;
+      scene.hideCase();
+      prevHooks.onClosed?.();
+      if (destroyed || session !== before) return;
+    }
+
     clearTimers();
     input.stopSpin();
     const token = ++session;
@@ -241,7 +304,10 @@ export function createCaseViewer(
     currentItem = item;
     currentImg = null;
     currentNote = undefined;
+    pendingBack = null;
+    pendingNote = { set: false, value: undefined };
     hooks = nextHooks;
+    box.tabIndex = 0;
     updateAria();
     announce(item.id);
 
@@ -251,7 +317,9 @@ export function createCaseViewer(
     );
 
     const detailsPromise = options.loadDetails
-      ? options.loadDetails(item.id).catch(() => null)
+      ? Promise.resolve()
+          .then(() => options.loadDetails!(item.id))
+          .catch(() => null)
       : Promise.resolve(null);
 
     void Promise.all([
@@ -268,8 +336,17 @@ export function createCaseViewer(
         });
 
         ready = true;
+        if (pendingNote.set) {
+          applyNote(item.id, pendingNote.value);
+        }
+        if (pendingBack) {
+          applyBack(token, item, pendingBack, !pendingNote.set);
+        }
         hooks.onShown?.();
-        box.focus();
+        if (destroyed || session !== token || !active) return;
+        if (options.autoFocus !== false) {
+          box.focus({ preventScroll: true });
+        }
 
         if (dock) {
           schedule([
@@ -280,23 +357,40 @@ export function createCaseViewer(
 
         void detailsPromise.then((details) => {
           if (destroyed || session !== token || !active || !currentImg) return;
-          applyBack(token, item, details ?? {});
+          if (pendingBack) {
+            if (!pendingNote.set && details?.note) {
+              applyNote(item.id, details.note);
+            }
+            return;
+          }
+          applyBack(token, item, details ?? {}, !pendingNote.set);
         });
       },
-      () => {
-        if (!destroyed && session === token && active) finish();
+      (error) => {
+        if (destroyed || session !== token || !active) return;
+        const activeHooks = hooks;
+        finish();
+        activeHooks.onError?.(error);
+        options.onError?.(error);
       }
     );
   };
 
   const setNote = (id: string, note: string | undefined) => {
     if (destroyed || !active || currentItem?.id !== id) return;
-    if (note !== currentNote) applyNote(id, note);
+    pendingNote = { set: true, value: note };
+    if (note !== currentNote || ready) applyNote(id, note);
   };
 
   const setBack = (id: string, details: CaseBackDetails) => {
-    if (destroyed || !active || !currentImg || currentItem?.id !== id) return;
-    applyBack(session, currentItem, details);
+    if (destroyed || !active || currentItem?.id !== id) return;
+    pendingBack = details;
+    if (details.note !== undefined) {
+      pendingNote = { set: true, value: details.note || undefined };
+    }
+    if (ready && currentImg) {
+      applyBack(session, currentItem, details, true);
+    }
   };
 
   const preload = (urls: string[], preloadOptions?: { cache?: boolean }) => {

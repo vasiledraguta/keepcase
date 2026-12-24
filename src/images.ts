@@ -1,4 +1,5 @@
 const pending = new Map<string, Promise<HTMLImageElement>>();
+const persistent = new Set<string>();
 
 function isCrossOrigin(src: string): boolean {
   if (typeof window === "undefined") return false;
@@ -13,7 +14,7 @@ export function loadImage(
   src: string,
   options?: { cache?: boolean }
 ): Promise<HTMLImageElement> {
-  const keepCached = options?.cache ?? false;
+  if (options?.cache) persistent.add(src);
   let image = pending.get(src);
   if (!image) {
     const img = new Image();
@@ -22,15 +23,21 @@ export function loadImage(
     img.src = src;
     image = img.decode().then(
       () => {
-        if (!keepCached) pending.delete(src);
+        if (!persistent.has(src)) pending.delete(src);
         return img;
       },
       (error) => {
         pending.delete(src);
+        persistent.delete(src);
         throw error;
       }
     );
     pending.set(src, image);
   }
   return image;
+}
+
+export function clearImageCache() {
+  pending.clear();
+  persistent.clear();
 }

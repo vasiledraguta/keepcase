@@ -117,8 +117,9 @@ export function createViewerInput(
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (key === "Enter" || key === " ") {
       if (!moved) callbacks.onToggle();
-    } else if (key === "Escape" && callbacks.isOpen()) {
-      callbacks.onCloseLid();
+    } else if (key === "Escape") {
+      if (callbacks.isOpen()) callbacks.onCloseLid();
+      else callbacks.onCloseViewer();
       e.stopPropagation();
     } else if (isSpinKey(key)) {
       startSpin(key);

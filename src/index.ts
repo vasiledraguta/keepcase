@@ -1,5 +1,5 @@
 export { createCaseViewer } from "./case/controller";
-export { loadImage } from "./images";
+export { clearImageCache, loadImage } from "./images";
 export {
   MAX_NOTE,
   NOTE_COLS,

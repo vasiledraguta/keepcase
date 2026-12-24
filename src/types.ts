@@ -82,6 +82,7 @@ export interface CaseViewerHooks {
   onClosing?: () => void;
   onClosed?: () => void;
   onStep?: (direction: 1 | -1) => void;
+  onError?: (error: unknown) => void;
 }
 
 export interface CaseViewerOptions {
@@ -91,6 +92,10 @@ export interface CaseViewerOptions {
   loadDetails?: (id: string) => Promise<CaseBackDetails | null | undefined>;
   /** Fired whenever the active case changes (item id when shown, null when closed). */
   onActiveChange?: (id: string | null) => void;
+  /** Fired when a required asset (such as the front cover) fails to load. */
+  onError?: (error: unknown) => void;
+  /** Move keyboard focus to the viewer when a case opens (defaults to true). */
+  autoFocus?: boolean;
   /** Pre-compile WebGL shaders immediately on creation (defaults to true). */
   warmUp?: boolean;
 }
