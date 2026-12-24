@@ -28,12 +28,39 @@ const cases = attachCases("[data-game]", {
 });
 ```
 
-- **`item`** returns the `CaseItem` for a trigger. Only `id`, `title`, and `cover` are required.
+- **`item`** returns the `CaseItem` for a trigger. Only `id`, `title`, and `cover` are required. See [Making a Case Look Real](#making-a-case-look-real) for the rest.
 - **`details`** loads the back-cover text, screenshots, and note. Results are cached per id.
 - **`fonts`** accepts font stacks or a single CSS variable such as `"var(--font-sans)"`.
 - **`dialog`** is an optional `<dialog>` of your own, for adding extra markup. Mark its close button with `data-case-close`; without one, a plain button is added.
 
 Triggers are read once, so call `cases.destroy()` and attach again if the list changes. The returned object also has `open(el)`, `close()`, `details(id)`, and `setNote(id, note)`. Use `<button>` elements as triggers so they work from the keyboard.
+
+## Making a Case Look Real
+
+Every field below is optional, and each one adds a printed or moulded detail.
+
+| Field          | What it does                                                                                                         |
+| -------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `plastic`      | Case color as a hex value, such as `"#1555d6"`. Black by default.                                                    |
+| `translucent`  | Turns the plastic see-through, like a Blu-ray case.                                                                  |
+| `foil`         | Black and white image, same shape as the cover. White areas become embossed holographic foil.                        |
+| `disc.art`     | Square image printed across the whole disc. The hub covers the middle third.                                         |
+| `disc.logo`    | Transparent logo printed above the hub.                                                                              |
+| `spine.image`  | Spine artwork. Add `hasLogo: true` when the title is already in the image, and `lighting: []` to skip painted shine. |
+| `details.logo` | Transparent logo at the top of the back cover, instead of the title in plain type.                                   |
+
+## Controls
+
+Drag to spin, click to open, and click the disc to take it out. From the keyboard:
+
+| Key       | Action                                          |
+| --------- | ----------------------------------------------- |
+| `Enter`   | Open or close                                   |
+| `F`       | Flip the case, or the disc when it is out       |
+| `E`       | Take the disc out or put it back                |
+| `A` / `D` | Spin                                            |
+| `←` / `→` | Previous or next case                           |
+| `Esc`     | Put the disc back, close the case, then dismiss |
 
 ## Custom Viewer
 
@@ -76,13 +103,19 @@ viewer.show({
 // viewer.destroy();
 ```
 
+The viewer also has `toggle()`, `flip()`, `toggleDisc()`, and `setPlastic({ color, translucent })` for your own buttons. Pass `onChange` in the `show` hooks to hear when the case opens or the disc comes out. Calling `show` while a case is out spins it around into the next one.
+
+To keep the case clear of your own UI, add CSS `padding` to the container. The canvas still fills the container, but the case is sized and centered inside the padding.
+
+Every move is driven by springs, so it can be interrupted at any point. To slow everything down or speed it up together, pass `pace` in the options: `1.2` is 20% slower, `0.8` is 20% faster. In the playground, try `/?pace=1.2`.
+
 ### CORS for Cross-Origin Images
 
 Because cover art, disc logos, and screenshots are uploaded to WebGL textures and drawn onto 2D canvases, any cross-origin image URL is loaded with `crossOrigin = "anonymous"` and **must** serve a valid `Access-Control-Allow-Origin` header.
 
 ### Docking to a Shelf Element
 
-Pass a `CaseDock` (`{ x, y, width, height }` from `element.getBoundingClientRect()`) as the second argument to `viewer.show(item, dock, hooks)` to animate the case pulling out of and returning to a spine on a shelf. Coordinates are automatically converted relative to the viewer container.
+Pass a `CaseDock` (`{ x, y, width, height }` from `element.getBoundingClientRect()`) as the second argument to `viewer.show(item, dock, hooks)` to animate the case pulling out of and returning to a spine on a shelf. Pass a function that returns the rect if the page can move while the case is out; it is measured again on the way back. Coordinates are automatically converted relative to the viewer container.
 
 ### Note Wrapping Helpers (Zero Three.js)
 
@@ -102,7 +135,7 @@ import {
 
 ```bash
 bun install
-bun run dev       # Launch the playground (open /shelf.html for the dialog demo)
+bun run dev       # Playground at /
 bun run check     # Typecheck + Oxlint + Oxfmt check
 bun run build     # Build dist/ (ESM + .d.ts + styles.css)
 ```
