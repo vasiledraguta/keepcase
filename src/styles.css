@@ -43,17 +43,14 @@
 
 .keepcase-dialog::backdrop {
   background: rgb(0 0 0 / 0);
-  backdrop-filter: blur(0);
   transition:
     background 280ms cubic-bezier(0.23, 1, 0.32, 1),
-    backdrop-filter 280ms cubic-bezier(0.23, 1, 0.32, 1),
     overlay 280ms allow-discrete,
     display 280ms allow-discrete;
 }
 
 .keepcase-dialog[data-state="ready"]::backdrop {
   background: rgb(0 0 0 / 0.28);
-  backdrop-filter: blur(14px);
 }
 
 .keepcase-root {
@@ -80,10 +77,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .keepcase-dialog::backdrop {
-    backdrop-filter: none;
-  }
-
   .keepcase-dialog [data-case-close]:active {
     transform: none;
   }

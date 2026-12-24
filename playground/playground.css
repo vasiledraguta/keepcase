@@ -250,19 +250,15 @@ kbd {
 .brand,
 .shelf,
 #info {
-  transition:
-    filter 280ms var(--ease-out),
-    opacity 280ms var(--ease-out);
+  transition: opacity 280ms var(--ease-out);
 }
 
 [data-open] :is(.brand, .shelf, #info) {
   opacity: 0.5;
-  filter: blur(8px);
 }
 
 [data-open] :is(.brand, .shelf, #info):is(:hover, :focus-within) {
   opacity: 1;
-  filter: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
