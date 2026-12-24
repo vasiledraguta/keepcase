@@ -21,7 +21,6 @@ export interface SharedMaterials {
   white1x1: DataTexture;
   plastic: MeshPhysicalMaterial;
   clear: MeshPhysicalMaterial;
-  rim: MeshPhysicalMaterial;
   matte: MeshStandardMaterial;
   hubPrint: MeshStandardMaterial;
   paper: MeshStandardMaterial;
@@ -58,13 +57,6 @@ export function getSharedMaterials(): SharedMaterials {
       roughness: 0.08,
       clearcoat: 1,
       depthWrite: false,
-    }),
-    rim: new MeshPhysicalMaterial({
-      color: "#c3c8ce",
-      metalness: 0.7,
-      roughness: 0.22,
-      clearcoat: 1,
-      clearcoatRoughness: 0.05,
     }),
     matte: new MeshStandardMaterial({
       color: "#050505",
@@ -109,6 +101,13 @@ export function createCaseMaterials(placeholder: DataTexture) {
   const cover = createFilmMaterial(placeholder);
   const back = createFilmMaterial(placeholder);
   const spine = createFilmMaterial(placeholder);
+  const rim = new MeshPhysicalMaterial({
+    color: "#c3c8ce",
+    metalness: 0.7,
+    roughness: 0.22,
+    clearcoat: 1,
+    clearcoatRoughness: 0.05,
+  });
   const label = new MeshPhysicalMaterial({
     map: placeholder,
     roughnessMap: placeholder,
@@ -176,6 +175,7 @@ export function createCaseMaterials(placeholder: DataTexture) {
     cover.dispose();
     back.dispose();
     spine.dispose();
+    rim.dispose();
     label.dispose();
     bookletFront.dispose();
     page.dispose();
@@ -187,6 +187,7 @@ export function createCaseMaterials(placeholder: DataTexture) {
     cover,
     back,
     spine,
+    rim,
     label,
     bookletFront,
     page,

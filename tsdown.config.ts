@@ -6,6 +6,7 @@ export default defineConfig({
     notes: "src/notes.ts",
   },
   format: ["esm"],
+  fixedExtension: false,
   dts: true,
   clean: true,
   sourcemap: true,

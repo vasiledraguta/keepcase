@@ -59,7 +59,7 @@ export function buildCaseRig(
   discGroup.position.set(0, 0, DISC_Z);
   discGroup.visible = false;
 
-  const discMetal = new Mesh(geometries.discMetal, shared.rim);
+  const discMetal = new Mesh(geometries.discMetal, materials.rim);
   discMetal.castShadow = true;
   const discLabel = new Mesh(geometries.discLabel, materials.label);
   discLabel.position.z = DISC_THICKNESS / 2 + 0.0002;
