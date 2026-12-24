@@ -5,6 +5,7 @@
     "paths": {
       "@draguta/keepcase": ["../src/index.ts"],
       "@draguta/keepcase/styles.css": ["../src/styles.css"]
-    }
+    },
+    "types": ["node"]
   }
 }

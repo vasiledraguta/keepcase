@@ -16,84 +16,90 @@ interface Facts {
   color: string;
   finish: FinishId;
   foil?: boolean;
+  disc: false | { hub: number };
 }
-
-const image = (name: string) => `/games/${name}.webp`;
 
 function game(
   id: string,
-  { year, blurb, finish, foil, ...facts }: Facts
+  { year, blurb, finish, foil, disc, ...facts }: Facts
 ): Game {
+  const image = (piece: string) => `/art/${id}/${piece}.webp`;
   return {
     finish,
     item: {
       id,
       ...facts,
       meta: year,
-      cover: image(id),
-      foil: foil ? image(`${id}-foil`) : undefined,
-      spine: { image: image(`${id}-spine`), hasLogo: true, lighting: [] },
-      disc: { art: image(`${id}-disc`), logo: image(`${id}-logo`) },
+      cover: image("cover"),
+      foil: foil ? image("foil") : undefined,
+      spine: { image: image("spine"), hasLogo: true, lighting: [] },
+      disc: disc && { art: image("disc"), hasLogo: true, ...disc },
     },
     details: {
       blurb,
-      logo: image(`${id}-logo`),
-      shots: [image(`${id}-1`), image(`${id}-2`), image(`${id}-3`)],
+      logo: image("logo"),
+      shots: [1, 2, 3, 4].map((index) => image(`shot-${index}`)),
     },
   };
 }
 
 export const games = [
-  game("chrono", {
-    title: "Chrono Signal",
-    year: "1998",
-    developer: "Northstar Works",
-    publisher: "Northstar",
-    color: "#0a1024",
-    finish: "black",
-    foil: true,
+  game("gta-vi", {
+    title: "Grand Theft Auto VI",
+    year: "2026",
+    developer: "Rockstar Games",
+    publisher: "Rockstar Games",
+    color: "#2a1240",
+    finish: "cobalt",
+    disc: false,
     blurb:
-      "Four dishes. One desert. A signal that arrives eleven minutes before it is sent. Tune the array, map the sky, and answer the only voice out there: your own.",
+      "Vice City, USA. Jason and Lucia have always known the deck is stacked against them. But when an easy score goes wrong, they find themselves on the darkest side of the sunniest place in America, in the middle of a criminal conspiracy stretching across the state of Leonida.",
   }),
-  game("hollow", {
-    title: "Hollow Sun",
-    year: "2011",
-    developer: "Vesper House",
-    publisher: "Vesper",
-    color: "#120a06",
+  game("the-witcher-3", {
+    title: "The Witcher 3: Wild Hunt",
+    year: "2015",
+    developer: "CD PROJEKT RED",
+    publisher: "CD PROJEKT RED",
+    color: "#14191b",
     finish: "smoke",
     foil: true,
+    disc: { hub: 0.2 },
     blurb:
-      "The sun went out on a Tuesday. Carry the last lit spear across nine drowned kingdoms, and decide who deserves the morning.",
+      "Become monster slayer for hire Geralt of Rivia and journey across a dark fantasy open world in an epic quest to find your adopted daughter Ciri.",
   }),
-  game("tide", {
-    title: "Low Tide",
-    year: "2017",
-    developer: "Saltglass",
-    publisher: "Saltglass",
-    color: "#0f3034",
-    finish: "emerald",
+  game("cyberpunk-2077", {
+    title: "Cyberpunk 2077",
+    year: "2020",
+    developer: "CD PROJEKT RED",
+    publisher: "CD PROJEKT RED",
+    color: "#0d0d12",
+    finish: "black",
+    foil: true,
+    disc: { hub: 0.295 },
     blurb:
-      "Twice a day the sea gives the seabed back. Row out, walk the bones of old giants, and be home before the water is.",
+      "An open-world, action-adventure RPG set in the dark future of Night City — a dangerous megalopolis obsessed with power, glamor, and ceaseless body modification.",
   }),
-  game("courier", {
-    title: "Night Courier",
-    year: "2021",
-    developer: "Parcel 9",
-    publisher: "Parcel 9",
-    color: "#200505",
+  game("god-of-war", {
+    title: "God of War",
+    year: "2018",
+    developer: "Santa Monica Studio",
+    publisher: "Sony Interactive Entertainment",
+    color: "#0f2129",
     finish: "red",
+    foil: true,
+    disc: { hub: 0.2 },
     blurb:
-      "One bike, one box, one rule: never open it. Outrun the rain, the traffic, and whoever keeps changing the address.",
+      "His vengeance against the Gods of Olympus years behind him, Kratos now lives as a man in the realm of Norse Gods and monsters. It is in this harsh, unforgiving world that he must fight to survive… and teach his son to do the same.",
   }),
-  game("drift", {
-    title: "Solar Drift",
-    year: "2004",
-    developer: "Redline Studio",
-    publisher: "Redline",
-    color: "#5a1a4e",
-    finish: "cobalt",
+  game("minecraft", {
+    title: "Minecraft",
+    year: "2011",
+    developer: "Mojang Studios",
+    publisher: "Xbox Game Studios",
+    color: "#1d3a17",
+    finish: "emerald",
+    disc: { hub: 0.283 },
     blurb:
-      "Forty miles of sun-bleached coast, no finish line. Chain corners, chase the light, and keep the needle warm until it sets.",
+      "Prepare for an adventure of limitless possibilities as you build, mine, battle mobs, and explore the ever-changing Minecraft landscape.",
   }),
 ];
