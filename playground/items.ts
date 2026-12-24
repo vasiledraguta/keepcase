@@ -1,68 +1,133 @@
 import type { CaseBackDetails, CaseItem } from "../src";
 
-function makeCover(title: string, accent: string, bg: string): string {
-  const canvas = document.createElement("canvas");
-  canvas.width = 720;
-  canvas.height = 1008;
-  const ctx = canvas.getContext("2d")!;
-
-  const grad = ctx.createLinearGradient(0, 0, 720, 1008);
-  grad.addColorStop(0, bg);
-  grad.addColorStop(1, "#0e0e11");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 720, 1008);
-
-  ctx.fillStyle = accent;
-  ctx.globalAlpha = 0.22;
-  ctx.beginPath();
-  ctx.arc(360, 440, 260, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 1;
-
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 6;
-  ctx.strokeRect(42, 42, 636, 924);
-
-  ctx.fillStyle = "#f4efe4";
-  ctx.textAlign = "center";
-  ctx.font = '700 68px Georgia, "Times New Roman", serif';
-  ctx.fillText(title.toUpperCase(), 360, 470, 560);
-
-  return canvas.toDataURL("image/png");
+export interface Finish {
+  name: string;
+  color?: string;
+  translucent?: boolean;
 }
 
-export const DEMO_ITEMS: Array<{ item: CaseItem; details: CaseBackDetails }> = [
-  {
-    item: {
-      id: "chrono-demo",
-      title: "Chrono Signal",
-      cover: makeCover("Chrono Signal", "#e3a64b", "#1e2a38"),
-      meta: "1998",
-      color: "#1e2a38",
-      developer: "Northstar Works",
-      publisher: "Vanguard Interactive",
-      disc: { ink: "#1b365d" },
-    },
-    details: {
-      blurb:
-        "A standalone offline playground sample for tuning shaders, lighting, disc pressing reflections, and spring motion in isolation.",
-      note: "Picked up this copy on a rainy Saturday.\nStill one of the best intros ever made.",
-    },
-  },
-  {
-    item: {
-      id: "solar-drift",
-      title: "Solar Drift",
-      cover: makeCover("Solar Drift", "#d95b43", "#2b1922"),
-      meta: "2004",
-      color: "#2b1922",
-      developer: "Redline Studio",
-      publisher: "Apex Publishing",
-      disc: { ink: "#8b2635" },
-    },
-    details: {
-      blurb:
-        "High-speed arcade racing across sun-bleached coastal circuits with dynamic weather and full 60fps replay mode.",
-    },
-  },
+export interface DemoGame {
+  item: CaseItem;
+  details: CaseBackDetails;
+}
+
+export const FINISHES: Finish[] = [
+  { name: "Black" },
+  { name: "Cobalt", color: "#1555d6", translucent: true },
+  { name: "Emerald", color: "#128a52", translucent: true },
+  { name: "Smoke", color: "#4a4d55", translucent: true },
+  { name: "Signal red", color: "#a81512" },
+  { name: "Bone", color: "#d9d5ca" },
 ];
+
+const art = (name: string) => `/games/${name}.webp`;
+
+function game(
+  key: string,
+  { foil, ...item }: Omit<CaseItem, "id" | "cover" | "foil"> & { foil?: true },
+  details: CaseBackDetails
+): DemoGame {
+  return {
+    item: {
+      id: key,
+      cover: art(key),
+      foil: foil && art(`${key}-foil`),
+      spine: { image: art(`${key}-spine`), hasLogo: true, lighting: [] },
+      disc: { art: art(`${key}-disc`), logo: art(`${key}-logo`) },
+      ...item,
+    },
+    details: {
+      shots: [1, 2, 3].map((n) => art(`${key}-${n}`)),
+      logo: art(`${key}-logo`),
+      ...details,
+    },
+  };
+}
+
+export const DEMO_GAMES: DemoGame[] = [
+  game(
+    "chrono",
+    {
+      title: "Chrono Signal",
+      meta: "1998",
+      color: "#0a1024",
+      developer: "Northstar Works",
+      publisher: "Northstar",
+      foil: true,
+    },
+    {
+      blurb:
+        "Four dishes. One desert. A signal that arrives eleven minutes before it is sent. Tune the array, map the sky, and answer the only voice out there: your own.",
+      note: "Rainy Saturday, corner shop, last copy.\nStill the best intro ever made.",
+    }
+  ),
+  game(
+    "hollow",
+    {
+      title: "Hollow Sun",
+      meta: "2011",
+      color: "#120a06",
+      plastic: "#4a4d55",
+      translucent: true,
+      developer: "Vesper House",
+      publisher: "Vesper",
+      foil: true,
+    },
+    {
+      blurb:
+        "The sun went out on a Tuesday. Carry the last lit spear across nine drowned kingdoms, and decide who deserves the morning.",
+    }
+  ),
+  game(
+    "tide",
+    {
+      title: "Low Tide",
+      meta: "2017",
+      color: "#0f3034",
+      plastic: "#128a52",
+      translucent: true,
+      developer: "Saltglass",
+      publisher: "Saltglass",
+    },
+    {
+      blurb:
+        "Twice a day the sea gives the seabed back. Row out, walk the bones of old giants, and be home before the water is.",
+      note: "Play it with headphones.\nCall me when you reach the lamp.",
+    }
+  ),
+  game(
+    "courier",
+    {
+      title: "Night Courier",
+      meta: "2021",
+      color: "#200505",
+      plastic: "#a81512",
+      developer: "Parcel 9",
+      publisher: "Parcel 9",
+    },
+    {
+      blurb:
+        "One bike, one box, one rule: never open it. Outrun the rain, the traffic, and whoever keeps changing the address.",
+    }
+  ),
+  game(
+    "drift",
+    {
+      title: "Solar Drift",
+      meta: "2004",
+      color: "#5a1a4e",
+      plastic: "#1555d6",
+      translucent: true,
+      developer: "Redline Studio",
+      publisher: "Redline",
+    },
+    {
+      blurb:
+        "Forty miles of sun-bleached coast, no finish line. Chain corners, chase the light, and keep the needle warm until it sets.",
+      note: "Summer 2004. Shared this one with my brother.",
+    }
+  ),
+];
+
+export const demoDetails = async (id: string) =>
+  DEMO_GAMES.find((entry) => entry.item.id === id)?.details;
