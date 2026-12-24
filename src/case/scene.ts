@@ -63,6 +63,7 @@ const ALIGNED_TURN = 0.4;
 const ALIGNED_REACH = 0.45;
 const REDUCED_STEPS = 6;
 const LID_SHUT = -0.2;
+const FACING_INSIDE = 0.6;
 const QUARTER = Math.PI / 2;
 const INSET_SIDES = ["top", "right", "bottom", "left"] as const;
 const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -206,6 +207,11 @@ export function createCaseScene(
     return { front: x * sin + z * cos, opening: x * cos - z * sin };
   };
 
+  const showsInside = () => {
+    const { front, opening } = facing();
+    return front > FACING_INSIDE * Math.hypot(front, opening);
+  };
+
   const isSwapHeld = () => swap !== null && !isShut();
 
   const currentTarget = () => {
@@ -215,7 +221,9 @@ export function createCaseScene(
       stage,
       open: open || !isSeated(),
       lifted,
-      inspecting: inspecting && (!isSeated() || springs.lid.value < LID_CLEAR),
+      inspecting:
+        inspecting &&
+        (!isSeated() || (springs.lid.value < LID_CLEAR && showsInside())),
       spin,
       discTurn,
       fit,
@@ -622,7 +630,7 @@ export function createCaseScene(
       const reach = (meshes: Mesh[]) =>
         raycaster.intersectObjects(meshes, false)[0]?.distance ?? Infinity;
       const shell = reach(rig.targets.shell);
-      const reachable = open && rig.holdsDisc;
+      const reachable = open && rig.holdsDisc && (!isSeated() || showsInside());
       const disc = reachable ? reach([rig.targets.disc]) : Infinity;
       if (disc < shell + DISC_SLACK) return "disc";
       return shell < Infinity ? "case" : null;

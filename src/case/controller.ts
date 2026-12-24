@@ -163,6 +163,7 @@ export function createCaseViewer(
   const toggleDisc = () => {
     if (!current || isBusy() || current.item.disc === false) return;
     if (!current.open) toggle();
+    else if (!current.inspecting) scene.setSpin(squareUp(scene.getSpin()));
     setInspecting(!current.inspecting);
   };
 
