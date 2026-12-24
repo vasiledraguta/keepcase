@@ -8,6 +8,10 @@
   outline: none;
 }
 
+.keepcase-stage[data-hit="disc"] {
+  cursor: pointer;
+}
+
 .keepcase-stage:active {
   cursor: grabbing;
 }
@@ -53,15 +57,15 @@
   background: rgb(0 0 0 / 0);
   backdrop-filter: blur(0);
   transition:
-    background 200ms cubic-bezier(0.23, 1, 0.32, 1),
-    backdrop-filter 200ms cubic-bezier(0.23, 1, 0.32, 1),
-    overlay 200ms allow-discrete,
-    display 200ms allow-discrete;
+    background 280ms cubic-bezier(0.23, 1, 0.32, 1),
+    backdrop-filter 280ms cubic-bezier(0.23, 1, 0.32, 1),
+    overlay 280ms allow-discrete,
+    display 280ms allow-discrete;
 }
 
 .keepcase-dialog[data-state="ready"]::backdrop {
-  background: rgb(0 0 0 / 0.12);
-  backdrop-filter: blur(3px);
+  background: rgb(0 0 0 / 0.28);
+  backdrop-filter: blur(14px);
 }
 
 .keepcase-root {
@@ -74,11 +78,27 @@
   top: 24px;
   right: 24px;
   opacity: 0;
-  transition: opacity 150ms ease;
+  transition:
+    opacity 150ms ease,
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.keepcase-dialog [data-case-close]:active {
+  transform: scale(0.97);
 }
 
 .keepcase-dialog[data-state="ready"] [data-case-close] {
   opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keepcase-dialog::backdrop {
+    backdrop-filter: none;
+  }
+
+  .keepcase-dialog [data-case-close]:active {
+    transform: none;
+  }
 }
 
 .keepcase-lifted {

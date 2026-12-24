@@ -6,6 +6,7 @@ import type {
 } from "./types";
 
 const HOVER_MS = 120;
+const LIFTED = "keepcase-lifted";
 
 export interface AttachCasesOptions extends Omit<
   CaseViewerOptions,
@@ -56,7 +57,7 @@ export function attachCases(
   const { signal } = listeners;
   const detailsCache = new Map<string, Promise<CaseBackDetails>>();
   let viewer: Promise<CaseViewer> | null = null;
-  let queued: HTMLElement | null = null;
+  let active: HTMLElement | null = null;
   let warmTimer = 0;
 
   const details = (id: string) => {
@@ -102,40 +103,51 @@ export function attachCases(
     }, delay);
   };
 
-  const open = (trigger: HTMLElement) => {
+  const neighbour = (trigger: HTMLElement, direction: 1 | -1) =>
+    triggers[triggers.indexOf(trigger) + direction];
+
+  const preload = (loaded: CaseViewer, trigger: HTMLElement | undefined) => {
+    const item = trigger && itemOf(trigger);
+    if (item) loaded.preload(item);
+  };
+
+  const show = (loaded: CaseViewer, trigger: HTMLElement) => {
     const item = itemOf(trigger);
-    if (!item || dialog.open) return;
-    clearTimeout(warmTimer);
-    const dock = trigger.getBoundingClientRect();
+    if (!item) return;
+    active = trigger;
     dialog.setAttribute("aria-label", item.title);
+    loaded.show(item, () => trigger.getBoundingClientRect(), {
+      onShown: () => {
+        trigger.classList.add(LIFTED);
+        dialog.dataset.state = "ready";
+        preload(loaded, neighbour(trigger, 1));
+        preload(loaded, neighbour(trigger, -1));
+      },
+      onClosing: () => {
+        dialog.dataset.state = "closing";
+      },
+      onClosed: () => {
+        trigger.classList.remove(LIFTED);
+        if (active !== trigger) return;
+        active = null;
+        dialog.close();
+        trigger.focus({ preventScroll: true });
+      },
+      onStep: (direction) => {
+        const next = neighbour(trigger, direction);
+        if (!next) return;
+        next.scrollIntoView({ block: "nearest", inline: "nearest" });
+        show(loaded, next);
+      },
+    });
+  };
+
+  const open = (trigger: HTMLElement) => {
+    if (!itemOf(trigger) || dialog.open) return;
+    clearTimeout(warmTimer);
     dialog.dataset.state = "loading";
     dialog.showModal();
-    loadViewer().then((loaded) => {
-      loaded.show(item, dock, {
-        onShown: () => {
-          trigger.classList.add("keepcase-lifted");
-          dialog.dataset.state = "ready";
-        },
-        onClosing: () => {
-          dialog.dataset.state = "closing";
-        },
-        onClosed: () => {
-          trigger.classList.remove("keepcase-lifted");
-          dialog.close();
-          const next = queued;
-          queued = null;
-          if (!next) return;
-          next.focus();
-          open(next);
-        },
-        onStep: (direction) => {
-          const next = triggers[triggers.indexOf(trigger) + direction];
-          if (!next || queued) return;
-          queued = next;
-          loaded.requestClose();
-        },
-      });
-    }, onLoadError);
+    loadViewer().then((loaded) => show(loaded, trigger), onLoadError);
   };
 
   for (const trigger of triggers) {
@@ -187,7 +199,7 @@ export function attachCases(
       clearTimeout(warmTimer);
       void viewer?.then((loaded) => loaded.destroy());
       for (const trigger of triggers) {
-        trigger.classList.remove("keepcase-lifted");
+        trigger.classList.remove(LIFTED);
       }
       root.remove();
       if (options.dialog) dialog.close();
