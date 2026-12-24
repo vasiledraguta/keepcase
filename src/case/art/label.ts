@@ -236,7 +236,13 @@ function creditLine(item: CaseItem) {
 }
 
 function luminance(hex: string) {
-  const normalized = hex.startsWith("#") ? hex.slice(1) : hex;
+  let normalized = hex.startsWith("#") ? hex.slice(1) : hex;
+  if (normalized.length === 3) {
+    normalized = normalized
+      .split("")
+      .map((ch) => ch + ch)
+      .join("");
+  }
   const value = Number.parseInt(normalized, 16);
   if (Number.isNaN(value)) return 0;
   const channel = (shift: number) => {

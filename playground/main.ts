@@ -1,3 +1,4 @@
+import "../src/styles.css";
 import { createCaseViewer, type CaseBackDetails, type CaseItem } from "../src";
 
 function makeCover(title: string, accent: string, bg: string): string {

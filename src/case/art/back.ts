@@ -196,7 +196,7 @@ function drawFooter(
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(650, 1130, 200, 110);
   ctx.fillStyle = "#111111";
-  for (let x = 664; x < 836; ) {
+  for (let x = 664; x < 836;) {
     const bar = 2 + Math.floor(bars() * 4);
     ctx.fillRect(x, 1140, bar, 74);
     x += bar + 2 + Math.floor(bars() * 4);

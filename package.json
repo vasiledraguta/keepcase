@@ -5,6 +5,14 @@
   "type": "module",
   "license": "MIT",
   "author": "Vasile Draguța <dragutavasile@gmail.com>",
+  "homepage": "https://github.com/vasiledraguta/game-case#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vasiledraguta/game-case.git"
+  },
+  "bugs": {
+    "url": "https://github.com/vasiledraguta/game-case/issues"
+  },
   "keywords": [
     "three",
     "threejs",
@@ -43,6 +51,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "check": "bun run typecheck && bun run lint",
+    "prepack": "bun run check && bun run build",
     "prepublishOnly": "bun run check && bun run build"
   },
   "dependencies": {

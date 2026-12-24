@@ -275,7 +275,12 @@ export function createCaseGeometries(): CaseGeometries {
     0.008
   );
   const bookletFront = new PlaneGeometry(CASE_WIDTH - 0.15, CASE_HEIGHT - 0.16);
-  const discLabel = new RingGeometry(DISC_HUB_RADIUS, DISC_LABEL_RADIUS, 192, 1);
+  const discLabel = new RingGeometry(
+    DISC_HUB_RADIUS,
+    DISC_LABEL_RADIUS,
+    192,
+    1
+  );
   const discHubPrint = new RingGeometry(DISC_HOLE_RADIUS, DISC_HUB_RADIUS, 96);
   const page = new PlaneGeometry(NOTE_PAGE.width, NOTE_PAGE.height);
   const shadowPlane = new PlaneGeometry(1, 1);

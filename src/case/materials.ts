@@ -95,13 +95,7 @@ function createFilmMaterial(placeholder: Texture, surfaces: SurfaceTextures) {
 }
 
 type TextureSlot =
-  | "cover"
-  | "back"
-  | "spine"
-  | "label"
-  | "labelSurface"
-  | "page"
-  | "tape";
+  "cover" | "back" | "spine" | "label" | "labelSurface" | "page" | "tape";
 
 export function createCaseMaterials(
   placeholder: DataTexture,
