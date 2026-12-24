@@ -12,7 +12,12 @@ import {
 } from "three";
 import { disposeTexture } from "./art/canvas";
 import type { SurfaceTextures } from "./art/surfaces";
-import { applyDiscOptics, applyFoil, applyRelief } from "./optics";
+import {
+  applyDiscOptics,
+  applyFoil,
+  applyRelief,
+  applySharpPrint,
+} from "./optics";
 
 const DEFAULT_PLASTIC = "#17171a";
 const PRINT_WHITE = "#dadada";
@@ -196,6 +201,8 @@ export function createCaseMaterials(
   });
   const back = createFilmMaterial(placeholder, surfaces);
   const spine = createFilmMaterial(placeholder, surfaces);
+  applySharpPrint(back);
+  applySharpPrint(spine);
   const label = new MeshPhysicalMaterial({
     map: placeholder,
     roughnessMap: placeholder,

@@ -65,6 +65,33 @@ vec3 raise(vec3 position, vec3 surfaceNormal, vec2 slope, float facing) {
 }
 `;
 
+const SHARP_PRINT = `
+const float MAX_TAPS = 16.0;
+
+vec4 sharpPrint(sampler2D ink, vec2 uv) {
+  vec2 size = vec2(textureSize(ink, 0));
+  vec2 dx = dFdx(uv) * size;
+  vec2 dy = dFdy(uv) * size;
+  float shared = dx.x * dx.y + dy.x * dy.y;
+  float along = dx.x * dx.x + dy.x * dy.x;
+  float down = dx.y * dx.y + dy.y * dy.y;
+  float middle = (along + down) * 0.5;
+  float spread = (along - down) * 0.5;
+  float reach = length(vec2(spread, shared));
+  float longest = max(sqrt(middle + reach), 1.0);
+  float shortest = max(sqrt(max(middle - reach, 0.0)), max(longest / MAX_TAPS, 1.0));
+  float taps = ceil(longest / shortest);
+  float angle = reach > 0.0 ? 0.5 * atan(shared, spread) : 0.0;
+  vec2 smear = vec2(cos(angle), sin(angle)) * longest / size;
+  float level = log2(shortest);
+  vec4 total = vec4(0.0);
+  for (float tap = 0.5; tap < taps; tap++) {
+    total += textureLod(ink, uv + smear * (tap / taps - 0.5), level);
+  }
+  return total / taps;
+}
+`;
+
 function patch(source: string, replacements: [string, string][]) {
   return replacements.reduce(
     (code, [marker, insert]) => code.replace(marker, `${marker}\n${insert}`),
@@ -77,6 +104,22 @@ function withLocalPosition(shader: Shader) {
     ["#include <common>", "varying vec3 vLocal;"],
     ["#include <begin_vertex>", "vLocal = position;"],
   ]);
+}
+
+function withSharpPrint(shader: Shader) {
+  shader.fragmentShader = patch(shader.fragmentShader, [
+    ["#include <common>", SHARP_PRINT],
+  ]).replace(
+    "#include <map_fragment>",
+    `#ifdef USE_MAP
+      diffuseColor *= sharpPrint(map, vMapUv);
+    #endif`
+  );
+}
+
+export function applySharpPrint(material: MeshPhysicalMaterial) {
+  material.onBeforeCompile = withSharpPrint;
+  material.customProgramCacheKey = () => "keepcase-print";
 }
 
 export interface GratingOptions {
@@ -103,6 +146,7 @@ export function applyDiscOptics(
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     withLocalPosition(shader);
+    withSharpPrint(shader);
     shader.fragmentShader = patch(shader.fragmentShader, [
       [
         "#include <envmap_physical_pars_fragment>",
@@ -139,6 +183,7 @@ export function applyFoil(
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     withLocalPosition(shader);
+    withSharpPrint(shader);
     shader.fragmentShader = patch(shader.fragmentShader, [
       [
         "#include <envmap_physical_pars_fragment>",
@@ -151,7 +196,7 @@ export function applyFoil(
       ],
       [
         "#include <metalnessmap_fragment>",
-        `float foil = foilAmount > 0.0 ? texture2D(foilMap, vMapUv).r * foilAmount : 0.0;
+        `float foil = foilAmount > 0.0 ? sharpPrint(foilMap, vMapUv).r * foilAmount : 0.0;
         metalnessFactor = mix(metalnessFactor, 1.0, foil);
         roughnessFactor = mix(roughnessFactor, 0.24, foil);
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.86, 0.87, 0.9), diffuseColor.rgb, 0.8), foil);`,
