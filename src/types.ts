@@ -109,8 +109,8 @@ export interface CaseViewer {
   setNote(id: string, note: string | undefined): void;
   /** Update back-cover details and screenshots for the currently active case. */
   setBack(id: string, details: CaseBackDetails): void;
-  /** Preload images and fonts ahead of opening a case. */
-  preload(urls: string[], options?: { cache?: boolean }): void;
+  /** Preload a case's images and fonts ahead of showing it. */
+  preload(item: CaseItem): void;
   /** Pre-compile Three.js shaders and render pipelines. */
   warmUp(): Promise<void>;
   /** Dispose WebGL resources, observers, event listeners, and DOM nodes. */

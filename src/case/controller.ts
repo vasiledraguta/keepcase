@@ -36,22 +36,31 @@ function createLiveNote() {
   return liveNote;
 }
 
-function loadSpineImages(item: CaseItem): Promise<HTMLImageElement[]> {
-  const sheets = item.spine?.sprite?.sheets;
-  if (sheets?.length) {
-    return Promise.all(
-      sheets.map((src) => loadImage(src, { cache: true }).catch(() => null))
-    ).then((loaded) =>
-      loaded.filter((img): img is HTMLImageElement => img !== null)
-    );
+interface Session {
+  item: CaseItem;
+  hooks: CaseViewerHooks;
+  docked: boolean;
+  stage: Stage;
+  img: HTMLImageElement | null;
+  open: boolean;
+  closing: boolean;
+  note: string | undefined;
+  noteSet: boolean;
+  back: CaseBackDetails | null;
+}
+
+async function loadImages(urls: string[], options?: { cache?: boolean }) {
+  const loaded = await Promise.all(
+    urls.map((url) => loadImage(url, options).catch(() => null))
+  );
+  return loaded.filter((img) => img !== null);
+}
+
+function loadSpineImages({ spine }: CaseItem) {
+  if (spine?.sprite?.sheets.length) {
+    return loadImages(spine.sprite.sheets, { cache: true });
   }
-  if (item.spine?.image) {
-    return loadImage(item.spine.image).then(
-      (img) => [img],
-      () => []
-    );
-  }
-  return Promise.resolve([]);
+  return loadImages(spine?.image ? [spine.image] : []);
 }
 
 export function createCaseViewer(
@@ -69,36 +78,22 @@ export function createCaseViewer(
   container.appendChild(box);
 
   let destroyed = false;
-  let active = false;
-  let ready = false;
-  let closing = false;
-  let open = false;
-  let hasDock = false;
-  let stage: Stage = "dock";
-  let session = 0;
-  let backSeq = 0;
+  let current: Session | null = null;
   let announcedId: string | null = null;
-  let currentItem: CaseItem | null = null;
-  let currentImg: HTMLImageElement | null = null;
-  let currentNote: string | undefined;
-  let pendingBack: CaseBackDetails | null = null;
-  let pendingNote: { set: boolean; value: string | undefined } = {
-    set: false,
-    value: undefined,
-  };
-  let hooks: CaseViewerHooks = {};
   const timers: number[] = [];
 
-  const isBusy = () => !ready || stage !== "present" || closing;
+  const isBusy = () =>
+    !current?.img || current.stage !== "present" || current.closing;
 
   const clearTimers = () => {
     for (const timer of timers) clearTimeout(timer);
     timers.length = 0;
   };
 
-  const goTo = (next: Stage) => {
-    stage = next;
-    scene.setStage(next);
+  const goTo = (stage: Stage) => {
+    if (!current) return;
+    current.stage = stage;
+    scene.setStage(stage);
   };
 
   const schedule = (steps: [number, Stage][]) => {
@@ -111,19 +106,18 @@ export function createCaseViewer(
   };
 
   const updateAria = () => {
-    if (!currentItem) {
+    box.setAttribute("aria-pressed", String(current?.open ?? false));
+    if (!current) {
       box.removeAttribute("aria-label");
-      box.setAttribute("aria-pressed", "false");
       liveNote.textContent = "";
       return;
     }
-    box.setAttribute("aria-pressed", String(open));
+    const { item, note, open } = current;
     box.setAttribute(
       "aria-label",
-      `${currentItem.title} case${currentNote ? ", with a note inside" : ""}. drag or use a and d to spin, left and right arrows for the previous or next game, enter to open, escape to put it back`
+      `${item.title} case${note ? ", with a note inside" : ""}. drag or use a and d to spin, left and right arrows for the previous or next game, enter to open, escape to put it back`
     );
-    liveNote.textContent =
-      currentNote && open ? `note inside: ${currentNote}` : "";
+    liveNote.textContent = note && open ? `note inside: ${note}` : "";
   };
 
   const announce = (id: string | null) => {
@@ -132,54 +126,39 @@ export function createCaseViewer(
     options.onActiveChange?.(id);
   };
 
-  const applyNote = (id: string, note: string | undefined) => {
-    currentNote = note;
-    updateAria();
-    if (!ready) return;
+  const drawNote = (session: Session) => {
+    const { item, img, note } = session;
+    if (!img) return;
     if (!note) {
-      scene.setNote(id, undefined);
+      scene.setNote(item.id, undefined);
       return;
     }
-    const token = session;
     void loadHandFont(fonts).then(() => {
-      if (!destroyed && session === token && active && ready) {
-        scene.setNote(id, note);
+      if (session === current && session.note === note) {
+        scene.setNote(item.id, note);
       }
     });
   };
 
-  const applyBack = (
-    token: number,
-    item: CaseItem,
-    details: CaseBackDetails,
-    includeNote: boolean
-  ) => {
-    if (includeNote && details.note !== undefined) {
-      applyNote(item.id, details.note || undefined);
+  const applyNote = (session: Session, note: string | undefined) => {
+    session.note = note;
+    updateAria();
+    drawNote(session);
+  };
+
+  const drawBack = async (session: Session) => {
+    const { item, img, back } = session;
+    if (!img || !back) return;
+    const shots = await loadImages(back.shots ?? []);
+    if (session === current && session.back === back) {
+      scene.setBack(img, item, back, shots);
     }
-    const seq = ++backSeq;
-    void Promise.all(
-      (details.shots ?? []).map((src) => loadImage(src).catch(() => null))
-    ).then((loaded) => {
-      if (
-        destroyed ||
-        session !== token ||
-        backSeq !== seq ||
-        !active ||
-        !currentImg
-      ) {
-        return;
-      }
-      const shots = loaded.filter(
-        (shot): shot is HTMLImageElement => shot !== null
-      );
-      scene.setBack(currentImg, item, details, shots);
-    });
   };
 
-  const setOpen = (next: boolean) => {
-    open = next;
-    scene.setOpen(next);
+  const setOpen = (open: boolean) => {
+    if (!current) return;
+    current.open = open;
+    scene.setOpen(open);
     updateAria();
   };
 
@@ -188,50 +167,41 @@ export function createCaseViewer(
   };
 
   const toggle = () => {
-    if (isBusy()) return;
+    if (!current || isBusy()) return;
     scene.setSpin(squareUp(scene.getSpin()));
-    setOpen(!open);
+    setOpen(!current.open);
   };
 
-  const finish = () => {
-    if (!active) return;
-    const prevHooks = hooks;
+  const reset = () => {
     clearTimers();
     input.stopSpin();
-    active = false;
-    closing = false;
-    ready = false;
-    hasDock = false;
-    open = false;
-    currentItem = null;
-    currentImg = null;
-    currentNote = undefined;
-    pendingBack = null;
-    pendingNote = { set: false, value: undefined };
-    hooks = {};
+    current = null;
     box.tabIndex = -1;
     scene.hideCase();
+  };
+
+  const finish = (session: Session) => {
+    if (session !== current) return;
+    reset();
     updateAria();
     announce(null);
-    prevHooks.onClosed?.();
+    session.hooks.onClosed?.();
   };
 
   const requestClose = () => {
-    if (destroyed || !active || closing) return;
-    const activeSession = session;
-    const activeHooks = hooks;
-    closing = true;
+    const session = current;
+    if (!session || session.closing) return;
+    session.closing = true;
     clearTimers();
     input.stopSpin();
     announce(null);
-    activeHooks.onClosing?.();
-    if (destroyed || session !== activeSession || !active) return;
+    session.hooks.onClosing?.();
+    if (session !== current) return;
 
-    if (!ready || !hasDock) {
-      finish();
+    if (!session.img || !session.docked) {
+      finish(session);
       return;
     }
-
     scene.setSpin(squareUp(scene.getSpin()));
     setOpen(false);
     goTo("pull");
@@ -240,14 +210,14 @@ export function createCaseViewer(
 
   const input = createViewerInput(box, {
     isBusy,
-    isOpen: () => open,
+    isOpen: () => current?.open ?? false,
     hitTest: scene.hitTest,
     onTurn: turn,
     onToggle: toggle,
     onCloseLid: () => setOpen(false),
     onCloseViewer: requestClose,
     onHoverChange: scene.setLifted,
-    onStep: (direction) => hooks.onStep?.(direction),
+    onStep: (direction) => current?.hooks.onStep?.(direction),
   });
 
   const motionQuery = window.matchMedia(REDUCED_MOTION_QUERY);
@@ -263,141 +233,110 @@ export function createCaseViewer(
   });
   resizeObserver.observe(box);
 
+  const loadDetails = async (id: string) => {
+    try {
+      return (await options.loadDetails?.(id)) ?? {};
+    } catch {
+      return {};
+    }
+  };
+
+  const present = async (session: Session, dock: CaseDock | undefined) => {
+    const { item, hooks } = session;
+    const pendingDetails = loadDetails(item.id);
+    let assets;
+    try {
+      assets = await Promise.all([
+        loadImage(item.cover),
+        loadSpineImages(item),
+        loadPrimaryFonts(fonts),
+      ]);
+    } catch (error) {
+      if (session !== current) return;
+      finish(session);
+      hooks.onError?.(error);
+      options.onError?.(error);
+      return;
+    }
+    if (session !== current) return;
+
+    const [img, spineImages] = assets;
+    session.img = img;
+    scene.showCase(item, img, spineImages, dock, () => {
+      if (session.closing) finish(session);
+    });
+    if (session.note) drawNote(session);
+    void drawBack(session);
+    hooks.onShown?.();
+    if (session !== current) return;
+    if (options.autoFocus !== false) box.focus({ preventScroll: true });
+    if (dock) {
+      schedule([
+        [HOLD_MS, "pull"],
+        [PULL_MS, "present"],
+      ]);
+    }
+
+    const details = await pendingDetails;
+    if (session !== current) return;
+    if (!session.noteSet && details.note) applyNote(session, details.note);
+    if (!session.back) {
+      session.back = details;
+      void drawBack(session);
+    }
+  };
+
   const show = (
     item: CaseItem,
     dock?: CaseDock,
-    nextHooks: CaseViewerHooks = {}
+    hooks: CaseViewerHooks = {}
   ) => {
     if (destroyed) return;
-    if (active) {
-      const before = session;
-      const prevHooks = hooks;
-      clearTimers();
-      input.stopSpin();
-      active = false;
-      closing = false;
-      ready = false;
-      hasDock = false;
-      open = false;
-      currentItem = null;
-      currentImg = null;
-      currentNote = undefined;
-      pendingBack = null;
-      pendingNote = { set: false, value: undefined };
-      hooks = {};
-      box.tabIndex = -1;
-      scene.hideCase();
-      prevHooks.onClosed?.();
-      if (destroyed || session !== before) return;
-    }
+    const previous = current;
+    reset();
+    previous?.hooks.onClosed?.();
+    if (destroyed || current) return;
 
-    clearTimers();
-    input.stopSpin();
-    const token = ++session;
-
-    active = true;
-    ready = false;
-    closing = false;
-    open = false;
-    hasDock = Boolean(dock);
-    stage = dock ? "dock" : "present";
-    currentItem = item;
-    currentImg = null;
-    currentNote = undefined;
-    pendingBack = null;
-    pendingNote = { set: false, value: undefined };
-    hooks = nextHooks;
+    const session: Session = {
+      item,
+      hooks,
+      docked: Boolean(dock),
+      stage: dock ? "dock" : "present",
+      img: null,
+      open: false,
+      closing: false,
+      note: undefined,
+      noteSet: false,
+      back: null,
+    };
+    current = session;
     box.tabIndex = 0;
     updateAria();
     announce(item.id);
-
     scene.resize(
       box.clientWidth || window.innerWidth,
       box.clientHeight || window.innerHeight
     );
-
-    const detailsPromise = options.loadDetails
-      ? Promise.resolve()
-          .then(() => options.loadDetails!(item.id))
-          .catch(() => null)
-      : Promise.resolve(null);
-
-    void Promise.all([
-      loadImage(item.cover),
-      loadSpineImages(item),
-      loadPrimaryFonts(fonts),
-    ]).then(
-      ([img, spineImages]) => {
-        if (destroyed || session !== token || !active) return;
-        currentImg = img;
-
-        scene.showCase(item, img, spineImages, dock, () => {
-          if (!destroyed && session === token && closing) finish();
-        });
-
-        ready = true;
-        if (pendingNote.set) {
-          applyNote(item.id, pendingNote.value);
-        }
-        if (pendingBack) {
-          applyBack(token, item, pendingBack, !pendingNote.set);
-        }
-        hooks.onShown?.();
-        if (destroyed || session !== token || !active) return;
-        if (options.autoFocus !== false) {
-          box.focus({ preventScroll: true });
-        }
-
-        if (dock) {
-          schedule([
-            [HOLD_MS, "pull"],
-            [PULL_MS, "present"],
-          ]);
-        }
-
-        void detailsPromise.then((details) => {
-          if (destroyed || session !== token || !active || !currentImg) return;
-          if (pendingBack) {
-            if (!pendingNote.set && details?.note) {
-              applyNote(item.id, details.note);
-            }
-            return;
-          }
-          applyBack(token, item, details ?? {}, !pendingNote.set);
-        });
-      },
-      (error) => {
-        if (destroyed || session !== token || !active) return;
-        const activeHooks = hooks;
-        finish();
-        activeHooks.onError?.(error);
-        options.onError?.(error);
-      }
-    );
+    void present(session, dock);
   };
 
   const setNote = (id: string, note: string | undefined) => {
-    if (destroyed || !active || currentItem?.id !== id) return;
-    pendingNote = { set: true, value: note };
-    if (note !== currentNote || ready) applyNote(id, note);
+    if (current?.item.id !== id) return;
+    current.noteSet = true;
+    applyNote(current, note);
   };
 
   const setBack = (id: string, details: CaseBackDetails) => {
-    if (destroyed || !active || currentItem?.id !== id) return;
-    pendingBack = details;
-    if (details.note !== undefined) {
-      pendingNote = { set: true, value: details.note || undefined };
-    }
-    if (ready && currentImg) {
-      applyBack(session, currentItem, details, true);
-    }
+    if (current?.item.id !== id) return;
+    if (details.note !== undefined) setNote(id, details.note || undefined);
+    current.back = details;
+    void drawBack(current);
   };
 
-  const preload = (urls: string[], preloadOptions?: { cache?: boolean }) => {
+  const preload = (item: CaseItem) => {
     if (destroyed) return;
-    for (const url of urls) {
-      if (url) void loadImage(url, preloadOptions).catch(() => null);
-    }
+    void loadImages([item.cover]);
+    void loadSpineImages(item);
     void loadPrimaryFonts(fonts);
   };
 
@@ -406,6 +345,7 @@ export function createCaseViewer(
   const destroy = () => {
     if (destroyed) return;
     destroyed = true;
+    current = null;
     clearTimers();
     input.destroy();
     resizeObserver.disconnect();
