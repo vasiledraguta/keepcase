@@ -1,13 +1,13 @@
-# `@draguta/game-case`
+# `@draguta/keepcase`
 
 Framework-agnostic interactive 3D physical game case and optical disc viewer built with Three.js. Works with Astro, React, Vue, Svelte, or plain HTML.
 
 ## Install
 
 ```bash
-bun add @draguta/game-case
+bun add @draguta/keepcase
 # or
-npm install @draguta/game-case
+npm install @draguta/keepcase
 ```
 
 ## Quick Start
@@ -15,8 +15,8 @@ npm install @draguta/game-case
 `attachCases` turns a set of elements (book spines, covers, links) into triggers that open a case in a dialog. It handles the dialog, hover preloading, the animation out of and back into the trigger, previous/next, and closing. Three.js is only downloaded once a visitor hovers, focuses, or opens a trigger.
 
 ```ts
-import "@draguta/game-case/styles.css";
-import { attachCases } from "@draguta/game-case/dialog";
+import "@draguta/keepcase/styles.css";
+import { attachCases } from "@draguta/keepcase/dialog";
 
 const cases = attachCases("[data-game]", {
   item: (el) => games.find((game) => game.id === el.dataset.game),
@@ -42,8 +42,8 @@ Use `createCaseViewer` when you want to control the surrounding UI yourself.
 The viewer mounts into a positioned container with an explicit size (for example `position: relative; width: 100%; height: 100vh;` or an inset modal/dialog root).
 
 ```ts
-import "@draguta/game-case/styles.css";
-import { createCaseViewer } from "@draguta/game-case";
+import "@draguta/keepcase/styles.css";
+import { createCaseViewer } from "@draguta/keepcase";
 
 const viewer = createCaseViewer(document.getElementById("viewer-root")!, {
   fonts: {
@@ -86,7 +86,7 @@ Pass a `CaseDock` (`{ x, y, width, height }` from `element.getBoundingClientRect
 
 ### Note Wrapping Helpers (Zero Three.js)
 
-If you build a note editor alongside the viewer, import the layout constants and `wrapNote` from the lightweight `@draguta/game-case/notes` entry point (safe for Node/SSR and client):
+If you build a note editor alongside the viewer, import the layout constants and `wrapNote` from the lightweight `@draguta/keepcase/notes` entry point (safe for Node/SSR and client):
 
 ```ts
 import {
@@ -95,7 +95,7 @@ import {
   MAX_NOTE,
   wrapNote,
   noteRows,
-} from "@draguta/game-case/notes";
+} from "@draguta/keepcase/notes";
 ```
 
 ## Local Development

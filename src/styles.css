@@ -1,4 +1,4 @@
-.game-case-stage {
+.keepcase-stage {
   position: absolute;
   inset: 0;
   cursor: grab;
@@ -8,22 +8,22 @@
   outline: none;
 }
 
-.game-case-stage:active {
+.keepcase-stage:active {
   cursor: grabbing;
 }
 
-.game-case-stage:focus-visible {
+.keepcase-stage:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -4px;
 }
 
-.game-case-canvas {
+.keepcase-canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.game-case-sr-only {
+.keepcase-sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -35,7 +35,7 @@
   border: 0;
 }
 
-.game-case-dialog {
+.keepcase-dialog {
   position: fixed;
   inset: 0;
   width: 100vw;
@@ -49,7 +49,7 @@
   background: transparent;
 }
 
-.game-case-dialog::backdrop {
+.keepcase-dialog::backdrop {
   background: rgb(0 0 0 / 0);
   backdrop-filter: blur(0);
   transition:
@@ -59,17 +59,17 @@
     display 200ms allow-discrete;
 }
 
-.game-case-dialog[data-state="ready"]::backdrop {
+.keepcase-dialog[data-state="ready"]::backdrop {
   background: rgb(0 0 0 / 0.12);
   backdrop-filter: blur(3px);
 }
 
-.game-case-root {
+.keepcase-root {
   position: absolute;
   inset: 0;
 }
 
-.game-case-dialog [data-case-close] {
+.keepcase-dialog [data-case-close] {
   position: absolute;
   top: 24px;
   right: 24px;
@@ -77,16 +77,16 @@
   transition: opacity 150ms ease;
 }
 
-.game-case-dialog[data-state="ready"] [data-case-close] {
+.keepcase-dialog[data-state="ready"] [data-case-close] {
   opacity: 1;
 }
 
-.game-case-lifted {
+.keepcase-lifted {
   visibility: hidden !important;
   transition: none !important;
 }
 
-html:has(.game-case-dialog[open]) {
+html:has(.keepcase-dialog[open]) {
   overflow: hidden;
   scrollbar-gutter: stable;
 }

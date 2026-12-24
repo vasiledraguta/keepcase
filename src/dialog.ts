@@ -45,8 +45,8 @@ export function attachCases(
     options.dialog ??
     document.body.appendChild(document.createElement("dialog"));
   const root = document.createElement("div");
-  root.className = "game-case-root";
-  dialog.classList.add("game-case-dialog");
+  root.className = "keepcase-root";
+  dialog.classList.add("keepcase-dialog");
   dialog.prepend(root);
   if (!dialog.querySelector("[data-case-close]")) {
     dialog.append(createCloseButton());
@@ -113,14 +113,14 @@ export function attachCases(
     loadViewer().then((loaded) => {
       loaded.show(item, dock, {
         onShown: () => {
-          trigger.classList.add("game-case-lifted");
+          trigger.classList.add("keepcase-lifted");
           dialog.dataset.state = "ready";
         },
         onClosing: () => {
           dialog.dataset.state = "closing";
         },
         onClosed: () => {
-          trigger.classList.remove("game-case-lifted");
+          trigger.classList.remove("keepcase-lifted");
           dialog.close();
           const next = queued;
           queued = null;
@@ -187,7 +187,7 @@ export function attachCases(
       clearTimeout(warmTimer);
       void viewer?.then((loaded) => loaded.destroy());
       for (const trigger of triggers) {
-        trigger.classList.remove("game-case-lifted");
+        trigger.classList.remove("keepcase-lifted");
       }
       root.remove();
       if (options.dialog) dialog.close();

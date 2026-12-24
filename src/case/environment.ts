@@ -47,7 +47,7 @@ export function createRenderer(container: HTMLElement) {
 
   const canvas = renderer.domElement;
   canvas.setAttribute("aria-hidden", "true");
-  canvas.className = "game-case-canvas";
+  canvas.className = "keepcase-canvas";
   canvas.style.display = "block";
   canvas.style.width = "100%";
   canvas.style.height = "100%";

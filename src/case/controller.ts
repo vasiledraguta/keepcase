@@ -23,7 +23,7 @@ function createBox() {
   box.setAttribute("role", "button");
   box.tabIndex = -1;
   box.setAttribute("aria-pressed", "false");
-  box.className = "game-case-stage";
+  box.className = "keepcase-stage";
   box.style.position = "absolute";
   box.style.inset = "0";
   return box;
@@ -31,7 +31,7 @@ function createBox() {
 
 function createLiveNote() {
   const liveNote = document.createElement("p");
-  liveNote.className = "game-case-sr-only";
+  liveNote.className = "keepcase-sr-only";
   liveNote.setAttribute("aria-live", "polite");
   return liveNote;
 }
