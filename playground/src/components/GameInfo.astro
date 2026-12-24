@@ -1,0 +1,59 @@
+---
+import { games } from "../games";
+---
+
+<div class="dims" aria-live="polite">
+  {games.map(({ item, details }) => (
+    <article class="info" data-game={item.id} hidden>
+      <h1>{item.title}</h1>
+      <p class="meta">
+        {item.meta}, {item.developer}
+      </p>
+      <p class="blurb">{details.blurb}</p>
+    </article>
+  ))}
+</div>
+
+<style>
+  h1 {
+    margin: 0;
+    font-weight: 650;
+    font-size: 36px;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .meta {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .blurb {
+    margin: 14px 0 0;
+    text-wrap: pretty;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .info {
+      animation: appear 200ms ease;
+    }
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (width < 1000px) {
+    h1 {
+      font-size: 24px;
+    }
+
+    .blurb {
+      display: none;
+    }
+  }
+</style>

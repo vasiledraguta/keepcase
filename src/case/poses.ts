@@ -1,12 +1,16 @@
 import { type PerspectiveCamera, Vector3 } from "three";
 import type { CaseDock } from "../types";
 import {
+  CAMERA_DISTANCE,
   CASE_DEPTH,
   CASE_HEIGHT,
   CASE_WIDTH,
-  LID_FLAT_ANGLE,
+  DISC_Z,
+  HINGE_RADIUS,
+  HINGE_SPAN,
   LID_OPEN_ANGLE,
   PULL_DISTANCE,
+  SPINE_SHARE,
 } from "./constants";
 import { squareUp } from "./spring";
 
@@ -29,24 +33,50 @@ export interface HomePoses {
 export interface TargetPose extends Pose {
   offsetX: number;
   offsetZ: number;
-  lidAngle: number;
+  lid: number;
+  discX: number;
+  discY: number;
+  discZ: number;
+  discTurn: number;
+}
+
+export interface Center {
+  x: number;
+  y: number;
 }
 
 interface PoseInputs {
+  center: Center;
   home: HomePoses | null;
   stage: Stage;
   open: boolean;
   lifted: boolean;
-  hasNote: boolean;
+  inspecting: boolean;
   spin: number;
+  discTurn: number;
   fit: number;
   openFit: number;
   currentRotationY: number;
 }
 
-function spreadCenter(lidAngle: number) {
-  const endX = -CASE_WIDTH / 2 + CASE_WIDTH * Math.cos(lidAngle);
-  const endZ = CASE_DEPTH / 2 - CASE_WIDTH * Math.sin(lidAngle);
+export const REST_TURN = 0.3;
+const OPEN_TURN = -0.3;
+const INSPECT = { x: 0, y: 0.19, z: 1.5 };
+const SEATED = {
+  discX: 0,
+  discY: 0,
+  discZ: DISC_Z,
+  discTurn: 0,
+};
+const CLOSED = { offsetX: 0, offsetZ: 0, lid: 0, ...SEATED };
+
+function spreadCenter(lid: number) {
+  const hingeX = -CASE_WIDTH / 2 + HINGE_RADIUS;
+  const spine = lid * SPINE_SHARE;
+  const reach = CASE_WIDTH - HINGE_RADIUS;
+  const endX = hingeX + HINGE_SPAN * Math.sin(spine) + reach * Math.cos(lid);
+  const endZ =
+    -HINGE_SPAN / 2 + HINGE_SPAN * Math.cos(spine) - reach * Math.sin(lid);
   return {
     x: (Math.min(endX, -CASE_WIDTH / 2) + CASE_WIDTH / 2) / 2,
     z: (-CASE_DEPTH / 2 + Math.max(endZ, CASE_DEPTH / 2)) / 2,
@@ -103,12 +133,14 @@ export function computeDockPoses(
 }
 
 export function computeTargetPose({
+  center,
   home,
   stage,
   open,
   lifted,
-  hasNote,
+  inspecting,
   spin,
+  discTurn,
   fit,
   openFit,
   currentRotationY,
@@ -116,60 +148,49 @@ export function computeTargetPose({
   if (stage !== "present" && home) {
     const away = home[stage];
     return {
-      px: away.px,
-      py: away.py,
-      pz: away.pz,
+      ...CLOSED,
+      ...away,
       ry: away.ry + squareUp(currentRotationY - away.ry),
-      rz: away.rz,
-      scale: away.scale,
-      offsetX: 0,
-      offsetZ: 0,
-      lidAngle: 0,
     };
   }
 
   if (open) {
-    const facing = hasNote ? -0.12 : -0.35;
-    const lidAngle = hasNote ? LID_FLAT_ANGLE : LID_OPEN_ANGLE;
-    const pivot = spreadCenter(lidAngle);
-    return {
-      px:
-        0.635 * openFit +
-        openFit * (pivot.x * Math.cos(facing) + pivot.z * Math.sin(facing)),
-      py: 0,
-      pz: openFit * (pivot.z * Math.cos(facing) - pivot.x * Math.sin(facing)),
-      ry: facing + spin,
+    const pivot = spreadCenter(LID_OPEN_ANGLE);
+    const cos = Math.cos(OPEN_TURN);
+    const sin = Math.sin(OPEN_TURN);
+    const pose = {
+      px: center.x + openFit * (0.7 + pivot.x * cos + pivot.z * sin),
+      py: center.y,
+      pz: openFit * (pivot.z * cos - pivot.x * sin),
+      ry: OPEN_TURN + spin,
       rz: 0,
       scale: openFit,
       offsetX: -pivot.x,
       offsetZ: -pivot.z,
-      lidAngle,
+      lid: LID_OPEN_ANGLE,
     };
-  }
-
-  if (lifted) {
+    if (!inspecting) return { ...pose, ...SEATED };
+    const near = 1 - INSPECT.z / CAMERA_DISTANCE;
+    const dx = (INSPECT.x + center.x * near - pose.px) / openFit;
+    const dz = (INSPECT.z - pose.pz) / openFit;
+    const turnCos = Math.cos(pose.ry);
+    const turnSin = Math.sin(pose.ry);
     return {
-      px: 0,
-      py: 0.03 * fit,
-      pz: 0.15,
-      ry: 0.1 + spin,
-      rz: 0,
-      scale: fit,
-      offsetX: 0,
-      offsetZ: 0,
-      lidAngle: 0,
+      ...pose,
+      discX: dx * turnCos - dz * turnSin + pivot.x,
+      discY: (INSPECT.y + center.y * near - pose.py) / openFit,
+      discZ: dx * turnSin + dz * turnCos + pivot.z,
+      discTurn: discTurn - pose.ry + squareUp(pose.ry),
     };
   }
 
   return {
-    px: 0,
-    py: 0,
-    pz: 0,
-    ry: 0.25 + spin,
+    ...CLOSED,
+    px: center.x,
+    py: center.y + (lifted ? 0.03 * fit : 0),
+    pz: lifted ? 0.14 : 0,
+    ry: (lifted ? REST_TURN * 0.6 : REST_TURN) + spin,
     rz: 0,
     scale: fit,
-    offsetX: 0,
-    offsetZ: 0,
-    lidAngle: 0,
   };
 }

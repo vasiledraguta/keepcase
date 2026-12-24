@@ -7,7 +7,7 @@ const COVER_ASPECT = COVER_WIDTH / COVER_HEIGHT;
 export function coverTexture(img: HTMLImageElement) {
   const map = new Texture(img);
   map.colorSpace = SRGBColorSpace;
-  map.anisotropy = 4;
+  map.anisotropy = 16;
   map.wrapS = ClampToEdgeWrapping;
   map.wrapT = ClampToEdgeWrapping;
   const iw = img.naturalWidth || img.width || COVER_WIDTH;

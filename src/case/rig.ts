@@ -1,22 +1,50 @@
-import { Group, Mesh } from "three";
+import { type BufferGeometry, Group, type Material, Mesh } from "three";
 import {
   CASE_DEPTH,
   CASE_WIDTH,
+  DISC_HUB_RADIUS,
   DISC_THICKNESS,
   DISC_Z,
+  HINGE_RADIUS,
+  HINGE_SPAN,
+  SLEEVE_LIFT,
+  SLEEVE_X,
+  SPINE_SHARE,
   WALL_THICKNESS,
 } from "./constants";
-import type { CaseGeometries } from "./geometry";
+import type { CaseDisc } from "../types";
+import { hubRadius } from "./art/label";
+import { type CaseGeometries, createDiscFace } from "./geometry";
 import type { CaseMaterials, SharedMaterials } from "./materials";
 
 export interface CaseRig {
+  stage: Group;
   holder: Group;
   root: Group;
-  lid: Group;
-  discGroup: Group;
-  bookletGroup: Group;
-  noteGroup: Group;
+  spineHinge: Group;
+  lidHinge: Group;
+  disc: Group;
+  holdsDisc: boolean;
+  booklet: Group;
   contactShadow: Mesh;
+  targets: { shell: Mesh[]; disc: Mesh };
+  setLid(angle: number): void;
+  setDisc(disc: CaseDisc | false | undefined): void;
+}
+
+const LABEL_LIFT = 0.0003;
+const HINGE_X = -CASE_WIDTH / 2 + HINGE_RADIUS;
+const HINGE_Z = HINGE_SPAN / 2;
+
+function solid<Shape extends BufferGeometry>(
+  geometry: Shape,
+  material: Material,
+  casts = true
+) {
+  const mesh = new Mesh(geometry, material);
+  mesh.castShadow = casts;
+  mesh.receiveShadow = true;
+  return mesh;
 }
 
 export function buildCaseRig(
@@ -28,101 +56,109 @@ export function buildCaseRig(
   contactShadow.rotation.x = -Math.PI / 2;
   contactShadow.renderOrder = -1;
 
+  const stage = new Group();
   const holder = new Group();
   holder.rotation.order = "YZX";
   const root = new Group();
   root.visible = false;
+  stage.add(holder);
   holder.add(root);
 
-  const basePlastic = new Mesh(geometries.basePlastic, shared.plastic);
-  basePlastic.castShadow = true;
-  basePlastic.receiveShadow = true;
-  root.add(basePlastic);
-
-  const trayMatte = new Mesh(geometries.trayMatte, shared.matte);
-  trayMatte.receiveShadow = true;
-  root.add(trayMatte);
-
-  const backSleeve = new Mesh(geometries.sleeve, materials.back);
-  backSleeve.position.set(0, 0, -CASE_DEPTH / 2 - 0.001);
+  const backSleeve = solid(geometries.sleeve, materials.back, false);
+  backSleeve.position.set(SLEEVE_X, 0, -CASE_DEPTH / 2 - SLEEVE_LIFT);
   backSleeve.rotation.y = Math.PI;
-  backSleeve.receiveShadow = true;
-  root.add(backSleeve);
+  const backPocket = solid(geometries.pocket, shared.pocketBack, false);
+  backPocket.position.z = -CASE_DEPTH / 2 - SLEEVE_LIFT / 2;
+  root.add(solid(geometries.base, shared.base), backSleeve, backPocket);
 
-  const spineSleeve = new Mesh(geometries.spine, materials.spine);
-  spineSleeve.position.set(-CASE_WIDTH / 2 - 0.001, 0, 0);
-  spineSleeve.rotation.y = -Math.PI / 2;
-  spineSleeve.receiveShadow = true;
-  root.add(spineSleeve);
-
-  const discGroup = new Group();
-  discGroup.position.set(0, 0, DISC_Z);
-  discGroup.visible = false;
-
-  const discMetal = new Mesh(geometries.discMetal, materials.rim);
-  discMetal.castShadow = true;
-  const discLabel = new Mesh(geometries.discLabel, materials.label);
-  discLabel.position.z = DISC_THICKNESS / 2 + 0.0002;
-  discLabel.castShadow = true;
-  discLabel.receiveShadow = true;
-
-  const discClear = new Mesh(geometries.discClear, shared.clear);
-  const discHubPrint = new Mesh(geometries.discHubPrint, shared.hubPrint);
-  discHubPrint.position.z = DISC_THICKNESS / 2 + 0.0003;
-  discGroup.add(discMetal, discLabel, discClear, discHubPrint);
-  root.add(discGroup);
-
+  const spineHinge = new Group();
+  spineHinge.position.set(HINGE_X, 0, -HINGE_Z);
+  const spine = new Group();
+  spine.position.set(-HINGE_X, 0, HINGE_Z);
+  spine.add(
+    solid(geometries.spinePanel, shared.base),
+    solid(geometries.spine, materials.spine, false)
+  );
+  const lidHinge = new Group();
+  lidHinge.position.z = HINGE_SPAN;
   const lid = new Group();
-  lid.position.set(-CASE_WIDTH / 2, 0, CASE_DEPTH / 2);
+  lid.position.set(-HINGE_X, 0, -HINGE_Z);
+  lidHinge.add(lid);
+  spineHinge.add(spine, lidHinge);
+  root.add(spineHinge);
 
-  const lidPlastic = new Mesh(geometries.lidPlastic, shared.plastic);
-  lidPlastic.castShadow = true;
-  lidPlastic.receiveShadow = true;
-  lid.add(lidPlastic);
+  const frontSleeve = solid(geometries.sleeve, materials.cover, false);
+  frontSleeve.position.set(SLEEVE_X, 0, CASE_DEPTH / 2 + SLEEVE_LIFT);
+  const frontPocket = solid(geometries.pocket, shared.pocket, false);
+  frontPocket.position.z = CASE_DEPTH / 2 + SLEEVE_LIFT / 2;
+  lid.add(solid(geometries.lid, shared.lid), frontSleeve, frontPocket);
 
-  const frontSleeve = new Mesh(geometries.sleeve, materials.cover);
-  frontSleeve.position.set(CASE_WIDTH / 2, 0, 0.001);
-  frontSleeve.receiveShadow = true;
-  lid.add(frontSleeve);
+  const disc = new Group();
+  disc.position.z = DISC_Z;
+  disc.visible = false;
+  const label = solid(createDiscFace(DISC_HUB_RADIUS), materials.label);
+  label.position.z = DISC_THICKNESS / 2 + LABEL_LIFT;
+  const data = solid(geometries.discFace, shared.data, false);
+  data.position.z = -DISC_THICKNESS / 2;
+  data.rotation.y = Math.PI;
+  const hubPrint = new Mesh(geometries.discHubPrint, shared.hubPrint);
+  hubPrint.position.z = DISC_THICKNESS / 2 + LABEL_LIFT;
+  disc.add(label, data, new Mesh(geometries.discBody, shared.clear), hubPrint);
+  root.add(disc);
 
-  const bookletGroup = new Group();
-  bookletGroup.position.set(CASE_WIDTH / 2 + 0.01, 0, -WALL_THICKNESS - 0.004);
-  bookletGroup.visible = false;
-
-  const bookletBody = new Mesh(geometries.bookletBody, shared.paper);
-  bookletBody.castShadow = true;
-  bookletBody.receiveShadow = true;
-  const bookletFront = new Mesh(
+  const inside = CASE_DEPTH / 2 - WALL_THICKNESS;
+  const booklet = new Group();
+  booklet.position.set(0.008, 0, inside - 0.006);
+  booklet.visible = false;
+  const bookletFront = solid(
     geometries.bookletFront,
-    materials.bookletFront
+    materials.bookletFront,
+    false
   );
   bookletFront.position.z = -0.0042;
   bookletFront.rotation.y = Math.PI;
-  bookletFront.receiveShadow = true;
-  bookletGroup.add(bookletBody, bookletFront);
-  lid.add(bookletGroup);
+  booklet.add(solid(geometries.bookletBody, shared.paper), bookletFront);
 
-  const noteGroup = new Group();
-  noteGroup.position.set(CASE_WIDTH / 2 + 0.02, 0.02, -WALL_THICKNESS - 0.0095);
-  noteGroup.rotation.set(0, Math.PI, 0.025);
-  noteGroup.visible = false;
+  lid.add(booklet);
 
-  const pageMesh = new Mesh(geometries.page, materials.page);
-  pageMesh.receiveShadow = true;
-  const tapesMesh = new Mesh(geometries.tapes, materials.tape);
-  tapesMesh.receiveShadow = true;
-  noteGroup.add(pageMesh, tapesMesh);
-  lid.add(noteGroup);
+  const target = (geometry: BufferGeometry, parent: Group, z = 0) => {
+    const mesh = new Mesh(geometry, shared.paper);
+    mesh.position.z = z;
+    mesh.visible = false;
+    parent.add(mesh);
+    return mesh;
+  };
+  const targets = {
+    shell: [
+      target(geometries.halfTarget, root, -CASE_DEPTH / 4),
+      target(geometries.halfTarget, lid, CASE_DEPTH / 4),
+    ],
+    disc: target(geometries.discTarget, disc),
+  };
 
-  root.add(lid);
-
-  return {
+  const rig: CaseRig = {
+    stage,
     holder,
     root,
-    lid,
-    discGroup,
-    bookletGroup,
-    noteGroup,
+    spineHinge,
+    lidHinge,
+    disc,
+    booklet,
     contactShadow,
+    targets,
+    holdsDisc: true,
+    setLid(angle) {
+      spineHinge.rotation.y = angle * SPINE_SHARE;
+      lidHinge.rotation.y = angle * (1 - SPINE_SHARE);
+    },
+    setDisc(next) {
+      rig.holdsDisc = next !== false;
+      const hub = hubRadius(next);
+      if (hub === label.geometry.parameters.innerRadius) return;
+      label.geometry.dispose();
+      label.geometry = createDiscFace(hub);
+      hubPrint.visible = hub >= DISC_HUB_RADIUS;
+    },
   };
+  return rig;
 }

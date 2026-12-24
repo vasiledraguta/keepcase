@@ -1,16 +1,23 @@
 import type { ResolvedFonts } from "../../fonts";
 import type { CaseItem } from "../../types";
-import { DISC_LABEL_RADIUS } from "../constants";
+import {
+  DISC_HUB_RADIUS,
+  DISC_LABEL_RADIUS,
+  DISC_RADIUS,
+  TAU,
+} from "../constants";
 import {
   canvasToDataTexture,
   canvasToTexture,
+  createRandom,
   createSurface,
+  drawCropped,
+  withShadow,
   wrapText,
 } from "./canvas";
 
-const SIZE = 1024;
+const SIZE = 2048;
 const CENTER = SIZE / 2;
-const TAU = Math.PI * 2;
 
 const SILVER = "#d4d7dc";
 const BLACK = "#1b1b1b";
@@ -31,6 +38,11 @@ const LOGO_AREA = {
   halfWidth: 0.31,
   maxHeight: 0.22,
 };
+const ART = { inner: 0.206, outer: 0.584, opacity: 0.96 };
+const ART_INK = "#ffffff";
+const LIGHT_ART = 0.55;
+const CREDITS_AREA = { y: 0.52, width: 0.6, height: 0.08 };
+const TITLE_AREA = { y: LOGO_BOX.y, width: LOGO_BOX.width, height: 0.16 };
 const PRESSING = {
   mirror: [0.17, 0.19],
   bca: [0.193, 0.205],
@@ -64,7 +76,7 @@ const COLOR_LOOK: Look = {
   },
   bca: "rgba(70, 74, 80, 0.55)",
   etch: "rgba(128, 134, 142, 0.8)",
-  data: (strength) => `rgba(90, 96, 104, ${0.025 + 0.05 * strength})`,
+  data: (strength) => `rgba(90, 96, 104, ${0.015 + 0.03 * strength})`,
   leadOut: "rgba(70, 76, 84, 0.3)",
 };
 
@@ -72,9 +84,13 @@ const SURFACE_LOOK: Look = {
   mirror: () => surfaceChannels(0, 0.04, 1),
   bca: surfaceChannels(0, 0.45, 0.6),
   etch: surfaceChannels(1, ETCH_ROUGHNESS, 1),
-  data: (strength) => surfaceChannels(1, 0.3, 1, 0.15 + 0.35 * strength),
+  data: (strength) => surfaceChannels(1, 0.3, 1, 0.08 + 0.2 * strength),
   leadOut: surfaceChannels(1, 0.38, 1),
 };
+
+export function hubRadius(disc: CaseItem["disc"]) {
+  return disc && disc.hub ? disc.hub * DISC_RADIUS : DISC_HUB_RADIUS;
+}
 
 const px = (r: number) => (r * CENTER) / DISC_LABEL_RADIUS;
 
@@ -88,41 +104,31 @@ function surfaceChannels(
   return `rgb(${c(iridescence)} ${c(roughness)} ${c(metal)} / ${alpha})`;
 }
 
-function seeded(text: string) {
-  let state = 2166136261;
-  for (const ch of text) state = Math.imul(state ^ ch.charCodeAt(0), 16777619);
-  return () => {
-    state = Math.imul(state ^ (state >>> 15), 2246822507);
-    state = Math.imul(state ^ (state >>> 13), 3266489909);
-    state ^= state >>> 16;
-    return (state >>> 0) / 4294967296;
-  };
-}
-
 function drawArcText(
   ctx: CanvasRenderingContext2D,
   text: string,
   radius: number,
-  top: boolean
+  placement: "top" | "bottom" | "ring"
 ) {
   const chars = [...text];
   const widths = chars.map((ch) => ctx.measureText(ch).width);
-  let total = 0;
-  for (let i = 0; i < widths.length; i++) total += widths[i];
-  total /= radius;
-  let angle = top ? -Math.PI / 2 - total / 2 : Math.PI / 2 + total / 2;
+  const total = widths.reduce((sum, width) => sum + width, 0);
+  if (total <= 0) return;
+  const side = placement === "bottom" ? -1 : 1;
+  const sweep = placement === "ring" ? TAU : (side * total) / radius;
+  let angle = (-side * Math.PI) / 2 - (placement === "ring" ? 0 : sweep / 2);
   for (let i = 0; i < chars.length; i++) {
-    const step = widths[i] / radius;
-    angle += top ? step / 2 : -step / 2;
+    const half = ((widths[i] / total) * sweep) / 2;
+    angle += half;
     ctx.save();
     ctx.translate(
       CENTER + radius * Math.cos(angle),
       CENTER + radius * Math.sin(angle)
     );
-    ctx.rotate(top ? angle + Math.PI / 2 : angle - Math.PI / 2);
+    ctx.rotate(angle + (side * Math.PI) / 2);
     ctx.fillText(chars[i], 0, 0);
     ctx.restore();
-    angle += top ? step / 2 : -step / 2;
+    angle += half;
   }
 }
 
@@ -130,7 +136,7 @@ function fitArcText(
   ctx: CanvasRenderingContext2D,
   text: string,
   r: number,
-  top: boolean,
+  placement: "top" | "bottom",
   font: (size: number) => string,
   size: number,
   maxAngle: number
@@ -142,7 +148,7 @@ function fitArcText(
     current -= 0.001;
     ctx.font = font(px(current));
   }
-  drawArcText(ctx, text, radius, top);
+  drawArcText(ctx, text, radius, placement);
 }
 
 function drawRingText(ctx: CanvasRenderingContext2D, text: string, r: number) {
@@ -150,22 +156,7 @@ function drawRingText(ctx: CanvasRenderingContext2D, text: string, r: number) {
   const unit = ctx.measureText(text).width;
   if (unit <= 0) return;
   const repeats = Math.max(1, Math.floor((TAU * radius * 0.96) / unit));
-  const chars = [...text.repeat(repeats)];
-  const widths = chars.map((ch) => ctx.measureText(ch).width);
-  const step = TAU / widths.reduce((sum, w) => sum + w, 0);
-  let angle = -Math.PI / 2;
-  for (let i = 0; i < chars.length; i++) {
-    angle += (widths[i] * step) / 2;
-    ctx.save();
-    ctx.translate(
-      CENTER + radius * Math.cos(angle),
-      CENTER + radius * Math.sin(angle)
-    );
-    ctx.rotate(angle + Math.PI / 2);
-    ctx.fillText(chars[i], 0, 0);
-    ctx.restore();
-    angle += (widths[i] * step) / 2;
-  }
+  drawArcText(ctx, text.repeat(repeats), radius, "ring");
 }
 
 function ring(ctx: CanvasRenderingContext2D, inner: number, outer: number) {
@@ -180,7 +171,7 @@ function drawPressing(
   item: CaseItem,
   mono: string
 ) {
-  const random = seeded(item.title);
+  const random = createRandom(item.title);
   for (let r = PRESSING.data[0]; r < PRESSING.data[1]; r += 0.012) {
     ring(ctx, r, r + 0.006);
     ctx.fillStyle = look.data(random());
@@ -292,9 +283,14 @@ function drawLogo(ctx: CanvasRenderingContext2D, logo: HTMLImageElement) {
   );
 }
 
-function drawTitle(ctx: CanvasRenderingContext2D, title: string, sans: string) {
+function drawTitle(
+  ctx: CanvasRenderingContext2D,
+  title: string,
+  sans: string,
+  ink: string
+) {
   ctx.save();
-  setText(ctx, BLACK);
+  setText(ctx, ink);
   let size = 0.07;
   let lines: string[] = [];
   while (size > 0.035) {
@@ -311,16 +307,33 @@ function drawTitle(ctx: CanvasRenderingContext2D, title: string, sans: string) {
   ctx.restore();
 }
 
-function drawInk(
+function drawCredits(
+  ctx: CanvasRenderingContext2D,
+  item: CaseItem,
+  fonts: ResolvedFonts
+) {
+  const credits = creditLine(item);
+  if (!credits) return;
+  ctx.letterSpacing = `${px(0.005)}px`;
+  fitArcText(
+    ctx,
+    credits,
+    BAND_TEXT,
+    "bottom",
+    (size) => `500 ${size}px ${fonts.mono}`,
+    0.026,
+    Math.PI * 0.92
+  );
+}
+
+function drawBand(
   ctx: CanvasRenderingContext2D,
   item: CaseItem,
   logo: HTMLImageElement | null,
   fonts: ResolvedFonts
 ) {
-  const ink = item.disc?.ink ?? BLACK;
-  ctx.beginPath();
-  ctx.arc(CENTER, CENTER, px(BAND_OUTER), 0, TAU);
-  ctx.arc(CENTER, CENTER, px(BAND_INNER), 0, TAU, true);
+  const ink = (item.disc && item.disc.ink) || BLACK;
+  ring(ctx, BAND_INNER, BAND_OUTER);
   ctx.fillStyle = ink;
   ctx.fill();
 
@@ -335,24 +348,12 @@ function drawInk(
     ctx,
     item.title.toUpperCase(),
     BAND_TEXT,
-    true,
+    "top",
     (size) => `700 ${size}px ${fonts.sans}`,
     0.03,
     Math.PI * 0.8
   );
-  const credits = creditLine(item);
-  if (credits) {
-    ctx.letterSpacing = `${px(0.005)}px`;
-    fitArcText(
-      ctx,
-      credits,
-      BAND_TEXT,
-      false,
-      (size) => `500 ${size}px ${fonts.mono}`,
-      0.026,
-      Math.PI * 0.92
-    );
-  }
+  drawCredits(ctx, item, fonts);
   ctx.restore();
 
   ctx.beginPath();
@@ -362,16 +363,102 @@ function drawInk(
   ctx.stroke();
 
   if (logo) drawLogo(ctx, logo);
-  else drawTitle(ctx, item.title, fonts.sans);
+  else drawTitle(ctx, item.title, fonts.sans, BLACK);
 }
 
-export function labelTextures(
+function isLight(
+  ctx: CanvasRenderingContext2D,
+  { y, width, height }: typeof CREDITS_AREA
+) {
+  const [sample, sampleCtx] = createSurface(16, 4);
+  sampleCtx.drawImage(
+    ctx.canvas,
+    CENTER - px(width / 2),
+    CENTER + px(y - height / 2),
+    px(width),
+    px(height),
+    0,
+    0,
+    sample.width,
+    sample.height
+  );
+  const { data } = sampleCtx.getImageData(0, 0, sample.width, sample.height);
+  let total = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    total += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+  }
+  return total / (data.length / 4) / 255 > LIGHT_ART;
+}
+
+function drawOnArt(
+  ctx: CanvasRenderingContext2D,
+  area: typeof CREDITS_AREA,
+  draw: (ink: string) => void
+) {
+  if (isLight(ctx, area)) draw(BLACK);
+  else withShadow(ctx, px(0.02), () => draw(ART_INK));
+}
+
+function drawOverprint(
+  ctx: CanvasRenderingContext2D,
   item: CaseItem,
   logo: HTMLImageElement | null,
   fonts: ResolvedFonts
 ) {
+  drawOnArt(ctx, CREDITS_AREA, (ink) => {
+    setText(ctx, ink);
+    drawCredits(ctx, item, fonts);
+  });
+  if (logo) withShadow(ctx, px(0.02), () => drawLogo(ctx, logo));
+  else {
+    drawOnArt(ctx, TITLE_AREA, (ink) =>
+      drawTitle(ctx, item.title, fonts.sans, ink)
+    );
+  }
+}
+
+function drawPicture(
+  ctx: CanvasRenderingContext2D,
+  item: CaseItem,
+  logo: HTMLImageElement | null,
+  art: HTMLImageElement,
+  fonts: ResolvedFonts
+) {
+  const printed = item.disc && item.disc.hasLogo;
+  const reach = px(ART.outer);
+  ctx.save();
+  ring(ctx, printed ? hubRadius(item.disc) : ART.inner, ART.outer);
+  ctx.clip();
+  ctx.globalAlpha = ART.opacity;
+  ctx.imageSmoothingQuality = "high";
+  drawCropped(
+    ctx,
+    art,
+    [0.5, 0.5],
+    1,
+    CENTER - reach,
+    CENTER - reach,
+    reach * 2,
+    reach * 2
+  );
+  ctx.globalAlpha = 1;
+  if (!printed) drawOverprint(ctx, item, logo, fonts);
+  ctx.restore();
+}
+
+export interface DiscImages {
+  logo: HTMLImageElement | null;
+  art: HTMLImageElement | null;
+}
+
+export function labelTextures(
+  item: CaseItem,
+  { logo, art }: DiscImages,
+  fonts: ResolvedFonts
+) {
   const [ink, inkCtx] = createSurface(SIZE, SIZE);
-  drawInk(inkCtx, item, logo, fonts);
+  if (art) drawPicture(inkCtx, item, logo, art, fonts);
+  else drawBand(inkCtx, item, logo, fonts);
 
   const [color, colorCtx] = createSurface(SIZE, SIZE);
   colorCtx.fillStyle = SILVER;

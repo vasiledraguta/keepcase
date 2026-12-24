@@ -1,0 +1,84 @@
+---
+import "@draguta/keepcase/styles.css";
+import "../global.css";
+import Controls from "../components/Controls.astro";
+import Finishes from "../components/Finishes.astro";
+import GameInfo from "../components/GameInfo.astro";
+import Shelf from "../components/Shelf.astro";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0c0c0d" />
+    <title>Keepcase</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="stage"></div>
+    <p class="brand dims">Keepcase</p>
+    <Shelf />
+    <main class="panel">
+      <GameInfo />
+      <Finishes />
+    </main>
+    <Controls />
+    <script src="../playground.ts"></script>
+  </body>
+</html>
+
+<style>
+  #stage {
+    position: fixed;
+    inset: 0;
+    padding: 72px 300px 72px 210px;
+  }
+
+  #stage :global(.keepcase-stage:focus-visible) {
+    outline: none;
+  }
+
+  .brand {
+    position: fixed;
+    top: 28px;
+    left: var(--edge);
+    margin: 0;
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: -0.02em;
+  }
+
+  .panel {
+    position: fixed;
+    right: var(--edge);
+    bottom: 88px;
+    width: 250px;
+    transition: opacity 200ms ease;
+  }
+
+  :global([data-away]) .panel {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 160ms ease,
+      visibility 0s 160ms;
+  }
+
+  @media (width < 1000px) {
+    #stage {
+      padding: 64px 12px 270px;
+    }
+
+    .panel {
+      bottom: 62px;
+      left: 166px;
+      width: auto;
+    }
+  }
+</style>

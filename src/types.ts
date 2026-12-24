@@ -5,6 +5,8 @@ export interface CaseDock {
   height: number;
 }
 
+export type CaseDockSource = CaseDock | (() => CaseDock);
+
 export interface CaseSpineSprite {
   /** Sprite sheet image URL(s) layered in order (e.g. art strip + logo strip). */
   sheets: string[];
@@ -40,8 +42,11 @@ export interface CaseSpine {
 export interface CaseDisc {
   /** Optional transparent disc logo image URL. */
   logo?: string;
+  art?: string;
   /** Outer band ink hex color (defaults to "#1b1b1b"). */
   ink?: string;
+  hasLogo?: boolean;
+  hub?: number;
 }
 
 export interface CaseItem {
@@ -53,19 +58,22 @@ export interface CaseItem {
   meta?: string;
   /** Base color used for the back cover wash and fallback spine (defaults to "#1a1a1a"). */
   color?: string;
+  plastic?: string;
+  translucent?: boolean;
+  foil?: string;
   developer?: string;
   publisher?: string;
   spine?: CaseSpine;
-  disc?: CaseDisc;
+  disc?: CaseDisc | false;
 }
 
 export interface CaseBackDetails {
   blurb?: string;
-  note?: string;
   developer?: string;
   publisher?: string;
   /** Screenshot URLs drawn on the back cover. */
   shots?: string[];
+  logo?: string;
 }
 
 export interface CaseFonts {
@@ -73,11 +81,15 @@ export interface CaseFonts {
   sans?: string;
   /** Monospace font stack for metadata, credits, and disc ring etching. */
   mono?: string;
-  /** Handwritten font stack for the taped note inside the case. */
-  hand?: string;
+}
+
+export interface CaseState {
+  open: boolean;
+  inspecting: boolean;
 }
 
 export interface CaseViewerHooks {
+  onChange?: (state: CaseState) => void;
   onShown?: () => void;
   onClosing?: () => void;
   onClosed?: () => void;
@@ -88,7 +100,7 @@ export interface CaseViewerHooks {
 export interface CaseViewerOptions {
   /** Custom font stacks used on canvas-rendered textures. */
   fonts?: CaseFonts;
-  /** Optional async loader for back-cover details and note text when a case opens. */
+  /** Optional async loader for back-cover details when a case opens. */
   loadDetails?: (id: string) => Promise<CaseBackDetails | null | undefined>;
   /** Fired whenever the active case changes (item id when shown, null when closed). */
   onActiveChange?: (id: string | null) => void;
@@ -98,21 +110,24 @@ export interface CaseViewerOptions {
   autoFocus?: boolean;
   /** Pre-compile WebGL shaders immediately on creation (defaults to true). */
   warmUp?: boolean;
+  pace?: number;
 }
 
 export interface CaseViewer {
   /** Show a game case, animating from an optional dock rect (or directly centered if omitted). */
-  show(item: CaseItem, dock?: CaseDock, hooks?: CaseViewerHooks): void;
+  show(item: CaseItem, dock?: CaseDockSource, hooks?: CaseViewerHooks): void;
   /** Close the currently open case, returning it to its dock if one was provided. */
   requestClose(): void;
-  /** Update the handwritten note inside the currently active case. */
-  setNote(id: string, note: string | undefined): void;
   /** Update back-cover details and screenshots for the currently active case. */
   setBack(id: string, details: CaseBackDetails): void;
-  /** Preload images and fonts ahead of opening a case. */
-  preload(urls: string[], options?: { cache?: boolean }): void;
+  /** Preload a case's images and fonts ahead of showing it. */
+  preload(item: CaseItem): void;
   /** Pre-compile Three.js shaders and render pipelines. */
   warmUp(): Promise<void>;
+  toggle(): void;
+  flip(): void;
+  toggleDisc(): void;
+  setPlastic(finish: { color?: string; translucent?: boolean }): void;
   /** Dispose WebGL resources, observers, event listeners, and DOM nodes. */
   destroy(): void;
 }

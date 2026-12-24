@@ -15,8 +15,9 @@ const SERIF = 'Georgia, "Times New Roman", serif';
 const HERO_MIN_WIDTH = 600;
 const LOGICAL_WIDTH = 900;
 const LOGICAL_HEIGHT = 1270;
-const RENDER_WIDTH = 640;
+const RENDER_WIDTH = 1200;
 const MARGIN = 60;
+const LOGO_BOX = { center: 98, width: 620, height: 112 };
 const DEFAULT_COLOR = "#1a1a1a";
 
 const THUMB_FALLBACKS: [[number, number], number][] = [
@@ -89,14 +90,7 @@ function drawWash(
   ctx.restore();
 }
 
-function drawHeader(
-  ctx: CanvasRenderingContext2D,
-  title: string,
-  meta: string,
-  developer: string | undefined,
-  sans: string
-) {
-  ctx.textAlign = "center";
+function drawHeading(ctx: CanvasRenderingContext2D, title: string) {
   const heading = title.toUpperCase();
   ctx.font = `700 92px ${SERIF}`;
   const measured = ctx.measureText(heading).width || 1;
@@ -109,22 +103,50 @@ function drawHeader(
     ctx.font = `700 ${size}px ${SERIF}`;
     ctx.fillText(heading, LOGICAL_WIDTH / 2, 132);
   });
-
-  const byline = [developer, meta].filter(Boolean).join("  ·  ");
-  if (byline) {
-    ctx.font = `600 24px ${sans}`;
-    ctx.letterSpacing = "5px";
-    ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
-    ctx.fillText(
-      byline.toUpperCase(),
-      LOGICAL_WIDTH / 2,
-      184,
-      LOGICAL_WIDTH - 2 * MARGIN
-    );
-    ctx.letterSpacing = "0px";
-  }
 }
 
+function drawHeader(
+  ctx: CanvasRenderingContext2D,
+  title: string,
+  meta: string,
+  developer: string | undefined,
+  logo: HTMLImageElement | null,
+  sans: string
+) {
+  ctx.textAlign = "center";
+  if (logo) {
+    const fit = Math.min(
+      LOGO_BOX.width / logo.naturalWidth,
+      LOGO_BOX.height / logo.naturalHeight
+    );
+    const width = logo.naturalWidth * fit;
+    const height = logo.naturalHeight * fit;
+    withShadow(ctx, 14, () => {
+      ctx.drawImage(
+        logo,
+        (LOGICAL_WIDTH - width) / 2,
+        LOGO_BOX.center - height / 2,
+        width,
+        height
+      );
+    });
+  } else {
+    drawHeading(ctx, title);
+  }
+
+  const byline = [developer, meta].filter(Boolean).join("  ·  ");
+  if (!byline) return;
+  ctx.font = `600 22px ${sans}`;
+  ctx.letterSpacing = "5px";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+  ctx.fillText(
+    byline.toUpperCase(),
+    LOGICAL_WIDTH / 2,
+    190,
+    LOGICAL_WIDTH - 2 * MARGIN
+  );
+  ctx.letterSpacing = "0px";
+}
 function drawScreenshots(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -206,11 +228,16 @@ function drawFooter(
   ctx.fillText(String(Math.floor(bars() * 1e12)).padStart(12, "0"), 750, 1232);
 }
 
+export interface BackImages {
+  shots: HTMLImageElement[];
+  logo: HTMLImageElement | null;
+}
+
 export function backTexture(
   img: HTMLImageElement,
   item: CaseItem,
   details: CaseBackDetails,
-  shots: HTMLImageElement[],
+  { shots, logo }: BackImages,
   fonts: ResolvedFonts
 ) {
   const meta = item.meta ?? "";
@@ -234,7 +261,7 @@ export function backTexture(
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
-  drawHeader(ctx, item.title, meta, developer, fonts.sans);
+  drawHeader(ctx, item.title, meta, developer, logo, fonts.sans);
   drawScreenshots(ctx, img, shots);
 
   if (details.blurb) {
