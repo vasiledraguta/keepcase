@@ -56,6 +56,8 @@ const POINTER_TILT = { x: 0.07, y: 0.1 };
 const POINTER_LIGHT = { x: 0.22, y: 0.55 };
 const MAX_STEP = 1 / 30;
 const DISC_SLACK = 0.12;
+const ARRIVAL_KEYS = ["px", "py", "pz", "ry", "scale"] as const;
+const STILL = { offset: 0.045, speed: 0.32 };
 const LID_CLEAR = -1.75;
 const SEAT_REACH = { across: 0.14, above: 0.55, turn: 0.4 };
 const PULLED_SHARE = 0.4;
@@ -152,6 +154,7 @@ export function createCaseScene(
   let settled = false;
   let onDocked: (() => void) | null = null;
   let swap: { held: number; facing: number; apply: () => void } | null = null;
+  let onArrived: (() => void) | null = null;
 
   let raf = 0;
   let lastTs = 0;
@@ -266,6 +269,20 @@ export function createCaseScene(
     apply();
   };
 
+  const runArrival = () => {
+    if (!onArrived || swap) return;
+    const target = currentTarget();
+    const still = ARRIVAL_KEYS.every(
+      (key) =>
+        Math.abs(springs[key].value - target[key]) < STILL.offset &&
+        Math.abs(springs[key].velocity) < STILL.speed
+    );
+    if (!still) return;
+    const arrived = onArrived;
+    onArrived = null;
+    arrived();
+  };
+
   const tick = (now: number) => {
     raf = 0;
     if (!active || disposed) return;
@@ -288,6 +305,7 @@ export function createCaseScene(
         dt / pace
       );
     }
+    runArrival();
     runSwap(!state.moving);
     pose();
     render();
@@ -299,7 +317,7 @@ export function createCaseScene(
         onDocked?.();
       }
     }
-    if ((state.moving || state.ambient) && active && !raf) {
+    if ((state.moving || state.ambient || onArrived) && active && !raf) {
       raf = requestAnimationFrame(tick);
     }
   };
@@ -460,6 +478,7 @@ export function createCaseScene(
       lifted = false;
       inspecting = false;
       swap = null;
+      onArrived = null;
       away = false;
       stage = dock ? "pull" : "present";
       mood = dock ? "pull" : "arrive";
@@ -492,12 +511,14 @@ export function createCaseScene(
       dock: CaseDock | undefined,
       direction: 1 | -1,
       docked: () => void,
-      swapped: () => void
+      swapped: () => void,
+      arrived: () => void
     ) {
       if (disposed) return;
       const applyArt = prepareArt(art);
       placeDock(dock);
       onDocked = docked;
+      onArrived = arrived;
       settled = false;
       away = false;
       stage = "present";
@@ -522,6 +543,7 @@ export function createCaseScene(
       if (!active || disposed) return;
       placeDock(dock);
       swap = null;
+      onArrived = null;
       if (!isShut()) mood = "shut";
       away = true;
       settled = false;
@@ -607,6 +629,7 @@ export function createCaseScene(
     hideCase() {
       pendingLabel = null;
       swap = null;
+      onArrived = null;
       labelSession++;
       active = false;
       home = null;

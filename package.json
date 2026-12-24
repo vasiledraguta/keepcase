@@ -1,6 +1,6 @@
 {
   "name": "@draguta/keepcase",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Framework-agnostic interactive 3D physical game case and disc viewer built with Three.js",
   "type": "module",
   "license": "MIT",
