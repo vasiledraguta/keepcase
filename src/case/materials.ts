@@ -12,21 +12,9 @@ import {
 import { disposeTexture } from "./art/canvas";
 import type { SurfaceTextures } from "./art/surfaces";
 
-export interface SharedMaterials {
-  white1x1: DataTexture;
-  plastic: MeshPhysicalMaterial;
-  clear: MeshPhysicalMaterial;
-  matte: MeshStandardMaterial;
-  hubPrint: MeshStandardMaterial;
-  paper: MeshStandardMaterial;
-  dispose: () => void;
-}
-
 const FILM_NORMAL_SCALE = new Vector2(0.1, 0.1);
 
-export function createSharedMaterials(
-  surfaces: SurfaceTextures
-): SharedMaterials {
+export function createSharedMaterials(surfaces: SurfaceTextures) {
   const white1x1 = new DataTexture(
     new Uint8Array([255, 255, 255, 255]),
     1,
@@ -65,23 +53,17 @@ export function createSharedMaterials(
     roughness: 0.8,
   });
 
+  const shared = { white1x1, plastic, clear, matte, hubPrint, paper };
+
   return {
-    white1x1,
-    plastic,
-    clear,
-    matte,
-    hubPrint,
-    paper,
+    ...shared,
     dispose() {
-      plastic.dispose();
-      clear.dispose();
-      matte.dispose();
-      hubPrint.dispose();
-      paper.dispose();
-      white1x1.dispose();
+      for (const resource of Object.values(shared)) resource.dispose();
     },
   };
 }
+
+export type SharedMaterials = ReturnType<typeof createSharedMaterials>;
 
 function createFilmMaterial(placeholder: Texture, surfaces: SurfaceTextures) {
   return new MeshPhysicalMaterial({
@@ -154,6 +136,18 @@ export function createCaseMaterials(
     opacity: 0,
   });
 
+  const materials = {
+    cover,
+    back,
+    spine,
+    rim,
+    label,
+    bookletFront,
+    page,
+    tape,
+    shadow,
+  };
+
   const owned: Record<TextureSlot, Texture | null> = {
     cover: null,
     back: null,
@@ -181,27 +175,11 @@ export function createCaseMaterials(
 
   const dispose = () => {
     clearTextures();
-    cover.dispose();
-    back.dispose();
-    spine.dispose();
-    rim.dispose();
-    label.dispose();
-    bookletFront.dispose();
-    page.dispose();
-    tape.dispose();
-    shadow.dispose();
+    for (const material of Object.values(materials)) material.dispose();
   };
 
   return {
-    cover,
-    back,
-    spine,
-    rim,
-    label,
-    bookletFront,
-    page,
-    tape,
-    shadow,
+    ...materials,
     applyInitial(coverTex: Texture, spineTex: Texture, backColor: string) {
       clearTextures();
       cover.map = own("cover", coverTex);

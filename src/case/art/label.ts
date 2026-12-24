@@ -1,16 +1,16 @@
 import type { ResolvedFonts } from "../../fonts";
 import type { CaseItem } from "../../types";
-import { DISC_LABEL_RADIUS } from "../constants";
+import { DISC_LABEL_RADIUS, TAU } from "../constants";
 import {
   canvasToDataTexture,
   canvasToTexture,
+  createRandom,
   createSurface,
   wrapText,
 } from "./canvas";
 
 const SIZE = 1024;
 const CENTER = SIZE / 2;
-const TAU = Math.PI * 2;
 
 const SILVER = "#d4d7dc";
 const BLACK = "#1b1b1b";
@@ -88,41 +88,31 @@ function surfaceChannels(
   return `rgb(${c(iridescence)} ${c(roughness)} ${c(metal)} / ${alpha})`;
 }
 
-function seeded(text: string) {
-  let state = 2166136261;
-  for (const ch of text) state = Math.imul(state ^ ch.charCodeAt(0), 16777619);
-  return () => {
-    state = Math.imul(state ^ (state >>> 15), 2246822507);
-    state = Math.imul(state ^ (state >>> 13), 3266489909);
-    state ^= state >>> 16;
-    return (state >>> 0) / 4294967296;
-  };
-}
-
 function drawArcText(
   ctx: CanvasRenderingContext2D,
   text: string,
   radius: number,
-  top: boolean
+  placement: "top" | "bottom" | "ring"
 ) {
   const chars = [...text];
   const widths = chars.map((ch) => ctx.measureText(ch).width);
-  let total = 0;
-  for (let i = 0; i < widths.length; i++) total += widths[i];
-  total /= radius;
-  let angle = top ? -Math.PI / 2 - total / 2 : Math.PI / 2 + total / 2;
+  const total = widths.reduce((sum, width) => sum + width, 0);
+  if (total <= 0) return;
+  const side = placement === "bottom" ? -1 : 1;
+  const sweep = placement === "ring" ? TAU : (side * total) / radius;
+  let angle = (-side * Math.PI) / 2 - (placement === "ring" ? 0 : sweep / 2);
   for (let i = 0; i < chars.length; i++) {
-    const step = widths[i] / radius;
-    angle += top ? step / 2 : -step / 2;
+    const half = ((widths[i] / total) * sweep) / 2;
+    angle += half;
     ctx.save();
     ctx.translate(
       CENTER + radius * Math.cos(angle),
       CENTER + radius * Math.sin(angle)
     );
-    ctx.rotate(top ? angle + Math.PI / 2 : angle - Math.PI / 2);
+    ctx.rotate(angle + (side * Math.PI) / 2);
     ctx.fillText(chars[i], 0, 0);
     ctx.restore();
-    angle += top ? step / 2 : -step / 2;
+    angle += half;
   }
 }
 
@@ -130,7 +120,7 @@ function fitArcText(
   ctx: CanvasRenderingContext2D,
   text: string,
   r: number,
-  top: boolean,
+  placement: "top" | "bottom",
   font: (size: number) => string,
   size: number,
   maxAngle: number
@@ -142,7 +132,7 @@ function fitArcText(
     current -= 0.001;
     ctx.font = font(px(current));
   }
-  drawArcText(ctx, text, radius, top);
+  drawArcText(ctx, text, radius, placement);
 }
 
 function drawRingText(ctx: CanvasRenderingContext2D, text: string, r: number) {
@@ -150,22 +140,7 @@ function drawRingText(ctx: CanvasRenderingContext2D, text: string, r: number) {
   const unit = ctx.measureText(text).width;
   if (unit <= 0) return;
   const repeats = Math.max(1, Math.floor((TAU * radius * 0.96) / unit));
-  const chars = [...text.repeat(repeats)];
-  const widths = chars.map((ch) => ctx.measureText(ch).width);
-  const step = TAU / widths.reduce((sum, w) => sum + w, 0);
-  let angle = -Math.PI / 2;
-  for (let i = 0; i < chars.length; i++) {
-    angle += (widths[i] * step) / 2;
-    ctx.save();
-    ctx.translate(
-      CENTER + radius * Math.cos(angle),
-      CENTER + radius * Math.sin(angle)
-    );
-    ctx.rotate(angle + Math.PI / 2);
-    ctx.fillText(chars[i], 0, 0);
-    ctx.restore();
-    angle += (widths[i] * step) / 2;
-  }
+  drawArcText(ctx, text.repeat(repeats), radius, "ring");
 }
 
 function ring(ctx: CanvasRenderingContext2D, inner: number, outer: number) {
@@ -180,7 +155,7 @@ function drawPressing(
   item: CaseItem,
   mono: string
 ) {
-  const random = seeded(item.title);
+  const random = createRandom(item.title);
   for (let r = PRESSING.data[0]; r < PRESSING.data[1]; r += 0.012) {
     ring(ctx, r, r + 0.006);
     ctx.fillStyle = look.data(random());
@@ -335,7 +310,7 @@ function drawInk(
     ctx,
     item.title.toUpperCase(),
     BAND_TEXT,
-    true,
+    "top",
     (size) => `700 ${size}px ${fonts.sans}`,
     0.03,
     Math.PI * 0.8
@@ -347,7 +322,7 @@ function drawInk(
       ctx,
       credits,
       BAND_TEXT,
-      false,
+      "bottom",
       (size) => `500 ${size}px ${fonts.mono}`,
       0.026,
       Math.PI * 0.92

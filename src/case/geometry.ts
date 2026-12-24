@@ -1,7 +1,6 @@
 import {
   BoxGeometry,
-  BufferAttribute,
-  BufferGeometry,
+  type BufferGeometry,
   CircleGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
@@ -12,6 +11,7 @@ import {
   TorusGeometry,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { NOTE_PAGE } from "../notes";
 import {
   BEVEL_SIZE,
@@ -28,24 +28,6 @@ import {
   TAU,
   WALL_THICKNESS,
 } from "./constants";
-
-export interface CaseGeometries {
-  basePlastic: BufferGeometry;
-  trayMatte: BufferGeometry;
-  lidPlastic: BufferGeometry;
-  sleeve: PlaneGeometry;
-  spine: PlaneGeometry;
-  bookletBody: BoxGeometry;
-  bookletFront: PlaneGeometry;
-  discMetal: BufferGeometry;
-  discLabel: RingGeometry;
-  discClear: BufferGeometry;
-  discHubPrint: RingGeometry;
-  page: PlaneGeometry;
-  tapes: BufferGeometry;
-  shadowPlane: PlaneGeometry;
-  dispose: () => void;
-}
 
 function roundedRect(width: number, height: number, radius: number) {
   const x = -width / 2;
@@ -76,45 +58,10 @@ function extrudeSlab(shape: Shape, depth: number) {
   return geometry;
 }
 
-function mergeGeometries(
-  parts: BufferGeometry[],
-  includeUv = false
-): BufferGeometry {
-  const normalized = parts.map((geometry) => {
-    const out = geometry.index ? geometry.toNonIndexed() : geometry;
-    if (out !== geometry) geometry.dispose();
-    return out;
-  });
-
-  let totalVerts = 0;
-  for (const geometry of normalized) {
-    totalVerts += geometry.attributes.position.count;
-  }
-
-  const positions = new Float32Array(totalVerts * 3);
-  const normals = new Float32Array(totalVerts * 3);
-  const uvs = includeUv ? new Float32Array(totalVerts * 2) : null;
-
-  let offset3 = 0;
-  let offset2 = 0;
-  for (const geometry of normalized) {
-    const pos = geometry.attributes.position;
-    const norm = geometry.attributes.normal;
-    positions.set(pos.array as Float32Array, offset3);
-    normals.set(norm.array as Float32Array, offset3);
-    offset3 += pos.count * 3;
-    if (uvs && geometry.attributes.uv) {
-      uvs.set(geometry.attributes.uv.array as Float32Array, offset2);
-      offset2 += pos.count * 2;
-    }
-    geometry.dispose();
-  }
-
-  const merged = new BufferGeometry();
-  merged.setAttribute("position", new BufferAttribute(positions, 3));
-  merged.setAttribute("normal", new BufferAttribute(normals, 3));
-  if (uvs) merged.setAttribute("uv", new BufferAttribute(uvs, 2));
-  return merged;
+function merge(parts: BufferGeometry[]) {
+  return mergeGeometries(
+    parts.map((part) => (part.index ? part.toNonIndexed() : part))
+  );
 }
 
 const PETALS = 12;
@@ -173,7 +120,7 @@ function trayRecesses(floor: number) {
     notch.translate(side * 0.6, 0, floor + 0.0007);
     return notch;
   });
-  return mergeGeometries([groove, bossTop, well, ...notches]);
+  return merge([groove, bossTop, well, ...notches]);
 }
 
 function discParts() {
@@ -188,7 +135,7 @@ function discParts() {
   edge.rotateX(Math.PI / 2);
   const bevel = new RingGeometry(DISC_LABEL_RADIUS, DISC_RADIUS, 128);
   bevel.translate(0, 0, DISC_THICKNESS / 2 - 0.0002);
-  const discMetal = mergeGeometries([edge, bevel]);
+  const discMetal = merge([edge, bevel]);
 
   const hub = new RingGeometry(DISC_HOLE_RADIUS, DISC_HUB_RADIUS, 96);
   hub.translate(0, 0, DISC_THICKNESS / 2);
@@ -203,12 +150,12 @@ function discParts() {
     true
   );
   hole.rotateX(Math.PI / 2);
-  const discClear = mergeGeometries([hub, stack, hole]);
+  const discClear = merge([hub, stack, hole]);
 
   return { discMetal, discClear };
 }
 
-export function createCaseGeometries(): CaseGeometries {
+export function createCaseGeometries() {
   const outline = () =>
     roundedRect(
       CASE_WIDTH - 2 * BEVEL_SIZE,
@@ -228,7 +175,7 @@ export function createCaseGeometries(): CaseGeometries {
   backPanel.translate(0, 0, -CASE_DEPTH / 2 + WALL_THICKNESS / 2);
   const rim = extrudeSlab(rimShape, CASE_DEPTH - 2 * WALL_THICKNESS);
   const floor = -CASE_DEPTH / 2 + WALL_THICKNESS;
-  const basePlastic = mergeGeometries([backPanel, rim, ...spindle(floor)]);
+  const basePlastic = merge([backPanel, rim, ...spindle(floor)]);
   const trayMatte = trayRecesses(floor);
 
   const frontPanel = extrudeSlab(outline(), WALL_THICKNESS);
@@ -245,7 +192,7 @@ export function createCaseGeometries(): CaseGeometries {
     -(CASE_HEIGHT / 2 - 0.09),
     -WALL_THICKNESS - 0.009
   );
-  const lidPlastic = mergeGeometries([frontPanel, clipTop, clipBot]);
+  const lidPlastic = merge([frontPanel, clipTop, clipBot]);
 
   const { discMetal, discClear } = discParts();
 
@@ -259,7 +206,7 @@ export function createCaseGeometries(): CaseGeometries {
     );
     return geometry;
   };
-  const tapes = mergeGeometries([makeTape(-1), makeTape(1)], true);
+  const tapes = merge([makeTape(-1), makeTape(1)]);
 
   const sleeve = new PlaneGeometry(
     CASE_WIDTH - 2 * SLEEVE_INSET,
@@ -285,7 +232,7 @@ export function createCaseGeometries(): CaseGeometries {
   const page = new PlaneGeometry(NOTE_PAGE.width, NOTE_PAGE.height);
   const shadowPlane = new PlaneGeometry(1, 1);
 
-  return {
+  const geometries = {
     basePlastic,
     trayMatte,
     lidPlastic,
@@ -300,21 +247,14 @@ export function createCaseGeometries(): CaseGeometries {
     page,
     tapes,
     shadowPlane,
+  };
+
+  return {
+    ...geometries,
     dispose() {
-      basePlastic.dispose();
-      trayMatte.dispose();
-      lidPlastic.dispose();
-      sleeve.dispose();
-      spine.dispose();
-      bookletBody.dispose();
-      bookletFront.dispose();
-      discMetal.dispose();
-      discLabel.dispose();
-      discClear.dispose();
-      discHubPrint.dispose();
-      page.dispose();
-      tapes.dispose();
-      shadowPlane.dispose();
+      for (const geometry of Object.values(geometries)) geometry.dispose();
     },
   };
 }
+
+export type CaseGeometries = ReturnType<typeof createCaseGeometries>;
