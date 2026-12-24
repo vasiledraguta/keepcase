@@ -134,3 +134,11 @@ npm pack --dry-run          # Runs check + build via prepack and lists shipped f
 npm login                   # Once per machine
 npm publish --access public
 ```
+
+## License
+
+The code is [MIT](LICENSE).
+
+The playground downloads game covers, spines, discs and screenshots while it runs, only to show what the viewer can do. They belong to their publishers and are not covered by the MIT license. None of them are in the npm package.
+
+The playground fonts, Archivo and Bricolage Grotesque, use the SIL Open Font License. Its text is next to the font files in `playground/public/fonts`.
