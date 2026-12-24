@@ -76,7 +76,7 @@ import {
 ```bash
 bun install
 bun run dev       # Launch the standalone 3D playground
-bun run check     # Typecheck + ESLint
+bun run check     # Typecheck + Oxlint + Oxfmt check
 bun run build     # Build dist/ (ESM + .d.ts + styles.css)
 ```
 
