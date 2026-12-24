@@ -39,15 +39,17 @@ Triggers are read once, so call `cases.destroy()` and attach again if the list c
 
 Every field below is optional, and each one adds a printed or moulded detail.
 
-| Field          | What it does                                                                                                         |
-| -------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `plastic`      | Case color as a hex value, such as `"#1555d6"`. Black by default.                                                    |
-| `translucent`  | Turns the plastic see-through, like a Blu-ray case.                                                                  |
-| `foil`         | Black and white image, same shape as the cover. White areas become embossed holographic foil.                        |
-| `disc.art`     | Square image printed across the whole disc. The hub covers the middle third.                                         |
-| `disc.logo`    | Transparent logo printed above the hub.                                                                              |
-| `spine.image`  | Spine artwork. Add `hasLogo: true` when the title is already in the image, and `lighting: []` to skip painted shine. |
-| `details.logo` | Transparent logo at the top of the back cover, instead of the title in plain type.                                   |
+| Field          | What it does                                                                                                          |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `plastic`      | Case color as a hex value, such as `"#1555d6"`. Black by default.                                                     |
+| `translucent`  | Turns the plastic see-through, like a Blu-ray case.                                                                   |
+| `foil`         | Black and white image, same shape as the cover. White areas become embossed holographic foil.                         |
+| `disc.art`     | Square image printed across the whole disc. Add `hasLogo: true` for a scanned disc that already has its text printed. |
+| `disc.hub`     | Size of the clear centre as a share of the disc. About `0.2` for Blu-ray, `0.28` (the default) for Xbox and DVD.      |
+| `disc.logo`    | Transparent logo printed above the hub.                                                                               |
+| `disc: false`  | Leaves the tray empty, for games sold as a code in a box.                                                             |
+| `spine.image`  | Spine artwork. Add `hasLogo: true` when the title is already in the image, and `lighting: []` to skip painted shine.  |
+| `details.logo` | Transparent logo at the top of the back cover, instead of the title in plain type.                                    |
 
 ## Controls
 

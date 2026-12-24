@@ -1,6 +1,11 @@
 import type { ResolvedFonts } from "../../fonts";
 import type { CaseItem } from "../../types";
-import { DISC_LABEL_RADIUS, TAU } from "../constants";
+import {
+  DISC_HUB_RADIUS,
+  DISC_LABEL_RADIUS,
+  DISC_RADIUS,
+  TAU,
+} from "../constants";
 import {
   canvasToDataTexture,
   canvasToTexture,
@@ -35,6 +40,9 @@ const LOGO_AREA = {
 };
 const ART = { inner: 0.206, outer: 0.584, opacity: 0.96 };
 const ART_INK = "#ffffff";
+const LIGHT_ART = 0.55;
+const CREDITS_AREA = { y: 0.52, width: 0.6, height: 0.08 };
+const TITLE_AREA = { y: LOGO_BOX.y, width: LOGO_BOX.width, height: 0.16 };
 const PRESSING = {
   mirror: [0.17, 0.19],
   bca: [0.193, 0.205],
@@ -79,6 +87,10 @@ const SURFACE_LOOK: Look = {
   data: (strength) => surfaceChannels(1, 0.3, 1, 0.08 + 0.2 * strength),
   leadOut: surfaceChannels(1, 0.38, 1),
 };
+
+export function hubRadius(disc: CaseItem["disc"]) {
+  return disc && disc.hub ? disc.hub * DISC_RADIUS : DISC_HUB_RADIUS;
+}
 
 const px = (r: number) => (r * CENTER) / DISC_LABEL_RADIUS;
 
@@ -320,7 +332,7 @@ function drawBand(
   logo: HTMLImageElement | null,
   fonts: ResolvedFonts
 ) {
-  const ink = item.disc?.ink ?? BLACK;
+  const ink = (item.disc && item.disc.ink) || BLACK;
   ring(ctx, BAND_INNER, BAND_OUTER);
   ctx.fillStyle = ink;
   ctx.fill();
@@ -354,6 +366,57 @@ function drawBand(
   else drawTitle(ctx, item.title, fonts.sans, BLACK);
 }
 
+function isLight(
+  ctx: CanvasRenderingContext2D,
+  { y, width, height }: typeof CREDITS_AREA
+) {
+  const [sample, sampleCtx] = createSurface(16, 4);
+  sampleCtx.drawImage(
+    ctx.canvas,
+    CENTER - px(width / 2),
+    CENTER + px(y - height / 2),
+    px(width),
+    px(height),
+    0,
+    0,
+    sample.width,
+    sample.height
+  );
+  const { data } = sampleCtx.getImageData(0, 0, sample.width, sample.height);
+  let total = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    total += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+  }
+  return total / (data.length / 4) / 255 > LIGHT_ART;
+}
+
+function drawOnArt(
+  ctx: CanvasRenderingContext2D,
+  area: typeof CREDITS_AREA,
+  draw: (ink: string) => void
+) {
+  if (isLight(ctx, area)) draw(BLACK);
+  else withShadow(ctx, px(0.02), () => draw(ART_INK));
+}
+
+function drawOverprint(
+  ctx: CanvasRenderingContext2D,
+  item: CaseItem,
+  logo: HTMLImageElement | null,
+  fonts: ResolvedFonts
+) {
+  drawOnArt(ctx, CREDITS_AREA, (ink) => {
+    setText(ctx, ink);
+    drawCredits(ctx, item, fonts);
+  });
+  if (logo) withShadow(ctx, px(0.02), () => drawLogo(ctx, logo));
+  else {
+    drawOnArt(ctx, TITLE_AREA, (ink) =>
+      drawTitle(ctx, item.title, fonts.sans, ink)
+    );
+  }
+}
+
 function drawPicture(
   ctx: CanvasRenderingContext2D,
   item: CaseItem,
@@ -361,9 +424,10 @@ function drawPicture(
   art: HTMLImageElement,
   fonts: ResolvedFonts
 ) {
+  const printed = item.disc && item.disc.hasLogo;
   const reach = px(ART.outer);
   ctx.save();
-  ring(ctx, ART.inner, ART.outer);
+  ring(ctx, printed ? hubRadius(item.disc) : ART.inner, ART.outer);
   ctx.clip();
   ctx.globalAlpha = ART.opacity;
   ctx.imageSmoothingQuality = "high";
@@ -378,12 +442,7 @@ function drawPicture(
     reach * 2
   );
   ctx.globalAlpha = 1;
-  withShadow(ctx, px(0.02), () => {
-    setText(ctx, ART_INK);
-    drawCredits(ctx, item, fonts);
-    if (logo) drawLogo(ctx, logo);
-    else drawTitle(ctx, item.title, fonts.sans, ART_INK);
-  });
+  if (!printed) drawOverprint(ctx, item, logo, fonts);
   ctx.restore();
 }
 

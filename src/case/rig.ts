@@ -2,6 +2,7 @@ import { type BufferGeometry, Group, type Material, Mesh } from "three";
 import {
   CASE_DEPTH,
   CASE_WIDTH,
+  DISC_HUB_RADIUS,
   DISC_THICKNESS,
   DISC_Z,
   HINGE_RADIUS,
@@ -11,7 +12,9 @@ import {
   SPINE_SHARE,
   WALL_THICKNESS,
 } from "./constants";
-import type { CaseGeometries } from "./geometry";
+import type { CaseDisc } from "../types";
+import { hubRadius } from "./art/label";
+import { type CaseGeometries, createDiscFace } from "./geometry";
 import type { CaseMaterials, SharedMaterials } from "./materials";
 
 export interface CaseRig {
@@ -21,16 +24,23 @@ export interface CaseRig {
   spineHinge: Group;
   lidHinge: Group;
   disc: Group;
+  holdsDisc: boolean;
   booklet: Group;
   contactShadow: Mesh;
   targets: { shell: Mesh[]; disc: Mesh };
   setLid(angle: number): void;
+  setDisc(disc: CaseDisc | false | undefined): void;
 }
 
+const LABEL_LIFT = 0.0003;
 const HINGE_X = -CASE_WIDTH / 2 + HINGE_RADIUS;
 const HINGE_Z = HINGE_SPAN / 2;
 
-function solid(geometry: BufferGeometry, material: Material, casts = true) {
+function solid<Shape extends BufferGeometry>(
+  geometry: Shape,
+  material: Material,
+  casts = true
+) {
   const mesh = new Mesh(geometry, material);
   mesh.castShadow = casts;
   mesh.receiveShadow = true;
@@ -86,13 +96,13 @@ export function buildCaseRig(
   const disc = new Group();
   disc.position.z = DISC_Z;
   disc.visible = false;
-  const label = solid(geometries.discFace, materials.label);
-  label.position.z = DISC_THICKNESS / 2;
+  const label = solid(createDiscFace(DISC_HUB_RADIUS), materials.label);
+  label.position.z = DISC_THICKNESS / 2 + LABEL_LIFT;
   const data = solid(geometries.discFace, shared.data, false);
   data.position.z = -DISC_THICKNESS / 2;
   data.rotation.y = Math.PI;
   const hubPrint = new Mesh(geometries.discHubPrint, shared.hubPrint);
-  hubPrint.position.z = DISC_THICKNESS / 2 + 0.0003;
+  hubPrint.position.z = DISC_THICKNESS / 2 + LABEL_LIFT;
   disc.add(label, data, new Mesh(geometries.discBody, shared.clear), hubPrint);
   root.add(disc);
 
@@ -126,7 +136,7 @@ export function buildCaseRig(
     disc: target(geometries.discTarget, disc),
   };
 
-  return {
+  const rig: CaseRig = {
     stage,
     holder,
     root,
@@ -136,9 +146,19 @@ export function buildCaseRig(
     booklet,
     contactShadow,
     targets,
+    holdsDisc: true,
     setLid(angle) {
       spineHinge.rotation.y = angle * SPINE_SHARE;
       lidHinge.rotation.y = angle * (1 - SPINE_SHARE);
     },
+    setDisc(next) {
+      rig.holdsDisc = next !== false;
+      const hub = hubRadius(next);
+      if (hub === label.geometry.parameters.innerRadius) return;
+      label.geometry.dispose();
+      label.geometry = createDiscFace(hub);
+      hubPrint.visible = hub >= DISC_HUB_RADIUS;
+    },
   };
+  return rig;
 }

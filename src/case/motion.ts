@@ -197,7 +197,7 @@ export function applySprings(rig: CaseRig, springs: CaseSprings) {
   rig.disc.rotation.set(0, at("discTurn"), 0);
 
   const interiorVisible = Math.abs(at("lid")) > 0.004;
-  rig.disc.visible = interiorVisible;
+  rig.disc.visible = interiorVisible && rig.holdsDisc;
   rig.booklet.visible = interiorVisible;
 }
 

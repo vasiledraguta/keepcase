@@ -30,6 +30,10 @@ import {
 } from "./shell";
 import { merge } from "./solid";
 
+export function createDiscFace(hub: number) {
+  return new RingGeometry(hub, DISC_LABEL_RADIUS, 192, 1);
+}
+
 function discBody() {
   const half = DISC_THICKNESS / 2;
   const chamfer = 0.0016;
@@ -84,7 +88,7 @@ export function createCaseGeometries() {
     spine: spineWrap(),
     bookletBody: new BoxGeometry(BOOKLET_WIDTH, BOOKLET_HEIGHT, 0.008),
     bookletFront: new PlaneGeometry(BOOKLET_WIDTH, BOOKLET_HEIGHT),
-    discFace: new RingGeometry(DISC_HUB_RADIUS, DISC_LABEL_RADIUS, 192, 1),
+    discFace: createDiscFace(DISC_HUB_RADIUS),
     discBody: discBody(),
     discHubPrint: new RingGeometry(DISC_HOLE_RADIUS, DISC_HUB_RADIUS, 96),
     shadowPlane: new PlaneGeometry(1, 1),

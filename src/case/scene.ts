@@ -368,12 +368,11 @@ export function createCaseScene(
     }
     const optional = async (url: string | undefined) =>
       url ? loadImage(url).catch(() => null) : null;
-    const discImages = Promise.all([
-      optional(item.disc?.logo),
-      optional(item.disc?.art),
-    ]);
+    const disc = item.disc || undefined;
+    const discImages = Promise.all([optional(disc?.logo), optional(disc?.art)]);
 
     return () => {
+      rig.setDisc(item.disc);
       shared.setPlastic({ color: item.plastic, translucent: item.translucent });
       materials.applyInitial(
         coverTex,
@@ -623,7 +622,8 @@ export function createCaseScene(
       const reach = (meshes: Mesh[]) =>
         raycaster.intersectObjects(meshes, false)[0]?.distance ?? Infinity;
       const shell = reach(rig.targets.shell);
-      const disc = open ? reach([rig.targets.disc]) : Infinity;
+      const reachable = open && rig.holdsDisc;
+      const disc = reachable ? reach([rig.targets.disc]) : Infinity;
       if (disc < shell + DISC_SLACK) return "disc";
       return shell < Infinity ? "case" : null;
     },

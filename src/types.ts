@@ -45,6 +45,8 @@ export interface CaseDisc {
   art?: string;
   /** Outer band ink hex color (defaults to "#1b1b1b"). */
   ink?: string;
+  hasLogo?: boolean;
+  hub?: number;
 }
 
 export interface CaseItem {
@@ -62,7 +64,7 @@ export interface CaseItem {
   developer?: string;
   publisher?: string;
   spine?: CaseSpine;
-  disc?: CaseDisc;
+  disc?: CaseDisc | false;
 }
 
 export interface CaseBackDetails {

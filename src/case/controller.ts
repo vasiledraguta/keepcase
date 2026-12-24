@@ -81,9 +81,11 @@ export function createCaseViewer(
       box.removeAttribute("aria-label");
       return;
     }
+    const discHint =
+      current.item.disc === false ? "" : "e to take the disc out, ";
     box.setAttribute(
       "aria-label",
-      `${current.item.title} case. drag or use a and d to spin, f to flip, left and right arrows for the previous or next game, enter to open, e to take the disc out, escape to put it back`
+      `${current.item.title} case. drag or use a and d to spin, f to flip, left and right arrows for the previous or next game, enter to open, ${discHint}escape to put it back`
     );
   };
 
@@ -159,7 +161,7 @@ export function createCaseViewer(
   };
 
   const toggleDisc = () => {
-    if (!current || isBusy()) return;
+    if (!current || isBusy() || current.item.disc === false) return;
     if (!current.open) toggle();
     setInspecting(!current.inspecting);
   };
