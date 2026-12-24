@@ -93,7 +93,11 @@ export interface CaseArt {
   foil: HTMLImageElement | null;
 }
 
-export function createCaseScene(container: HTMLElement, fonts: ResolvedFonts) {
+export function createCaseScene(
+  container: HTMLElement,
+  fonts: ResolvedFonts,
+  pace: number
+) {
   const renderer = createRenderer(container);
   const canvas = renderer.domElement;
   const scene = new Scene();
@@ -276,7 +280,7 @@ export function createCaseScene(container: HTMLElement, fonts: ResolvedFonts) {
         currentTarget(),
         currentAmbience(),
         mood,
-        dt
+        dt / pace
       );
     }
     runSwap(!state.moving);

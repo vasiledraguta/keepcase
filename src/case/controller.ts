@@ -70,7 +70,7 @@ export function createCaseViewer(
   const fonts = resolveFonts(options.fonts);
   const box = createBox();
   const liveNote = createLiveNote();
-  const scene = createCaseScene(box, fonts);
+  const scene = createCaseScene(box, fonts, options.pace ?? 1);
   if (options.warmUp !== false) {
     void scene.warmUp();
   }

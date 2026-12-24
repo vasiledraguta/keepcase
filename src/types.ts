@@ -111,6 +111,7 @@ export interface CaseViewerOptions {
   autoFocus?: boolean;
   /** Pre-compile WebGL shaders immediately on creation (defaults to true). */
   warmUp?: boolean;
+  pace?: number;
 }
 
 export interface CaseViewer {
