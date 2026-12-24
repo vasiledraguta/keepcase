@@ -2,6 +2,8 @@
 
 Framework-agnostic interactive 3D physical game case and optical disc viewer built with Three.js. Works with Astro, React, Vue, Svelte, or plain HTML.
 
+![A game case being spun, opened, and its disc taken out and flipped](https://raw.githubusercontent.com/vasiledraguta/keepcase/main/.github/demo.webp)
+
 ## Install
 
 ```bash
@@ -139,6 +141,6 @@ npm publish --access public
 
 The code is [MIT](LICENSE).
 
-The playground downloads game covers, spines, discs and screenshots while it runs, only to show what the viewer can do. They belong to their publishers and are not covered by the MIT license. None of them are in the npm package.
+The playground downloads game covers, spines, discs and screenshots while it runs, only to show what the viewer can do. The demo at the top of this page shows some of them too. They belong to their publishers and are not covered by the MIT license. None of them are in the npm package.
 
 The playground fonts, Archivo and Bricolage Grotesque, use the SIL Open Font License. Its text is next to the font files in `playground/public/fonts`.
