@@ -12,6 +12,33 @@ npm install @draguta/game-case
 
 ## Quick Start
 
+`attachCases` turns a set of elements (book spines, covers, links) into triggers that open a case in a dialog. It handles the dialog, hover preloading, the animation out of and back into the trigger, previous/next, and closing. Three.js is only downloaded once a visitor hovers, focuses, or opens a trigger.
+
+```ts
+import "@draguta/game-case/styles.css";
+import { attachCases } from "@draguta/game-case/dialog";
+
+const cases = attachCases("[data-game]", {
+  item: (el) => games.find((game) => game.id === el.dataset.game),
+  details: async (id) => {
+    const res = await fetch(`/games/${id}.json`);
+    return res.ok ? res.json() : {};
+  },
+  fonts: { sans: "var(--font-sans)" },
+});
+```
+
+- **`item`** returns the `CaseItem` for a trigger. Only `id`, `title`, and `cover` are required.
+- **`details`** loads the back-cover text, screenshots, and note. Results are cached per id.
+- **`fonts`** accepts font stacks or a single CSS variable such as `"var(--font-sans)"`.
+- **`dialog`** is an optional `<dialog>` of your own, for adding extra markup. Mark its close button with `data-case-close`; without one, a plain button is added.
+
+Triggers are read once, so call `cases.destroy()` and attach again if the list changes. The returned object also has `open(el)`, `close()`, `details(id)`, and `setNote(id, note)`. Use `<button>` elements as triggers so they work from the keyboard.
+
+## Custom Viewer
+
+Use `createCaseViewer` when you want to control the surrounding UI yourself.
+
 The viewer mounts into a positioned container with an explicit size (for example `position: relative; width: 100%; height: 100vh;` or an inset modal/dialog root).
 
 ```ts
@@ -75,7 +102,7 @@ import {
 
 ```bash
 bun install
-bun run dev       # Launch the standalone 3D playground
+bun run dev       # Launch the playground (open /shelf.html for the dialog demo)
 bun run check     # Typecheck + Oxlint + Oxfmt check
 bun run build     # Build dist/ (ESM + .d.ts + styles.css)
 ```

@@ -34,3 +34,59 @@
   white-space: nowrap;
   border: 0;
 }
+
+.game-case-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+}
+
+.game-case-dialog::backdrop {
+  background: rgb(0 0 0 / 0);
+  backdrop-filter: blur(0);
+  transition:
+    background 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    backdrop-filter 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+
+.game-case-dialog[data-state="ready"]::backdrop {
+  background: rgb(0 0 0 / 0.12);
+  backdrop-filter: blur(3px);
+}
+
+.game-case-root {
+  position: absolute;
+  inset: 0;
+}
+
+.game-case-dialog [data-case-close] {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.game-case-dialog[data-state="ready"] [data-case-close] {
+  opacity: 1;
+}
+
+.game-case-lifted {
+  visibility: hidden !important;
+  transition: none !important;
+}
+
+html:has(.game-case-dialog[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}

@@ -12,11 +12,20 @@ export const DEFAULT_FONTS: ResolvedFonts = {
   hand: "cursive",
 };
 
+function resolveStack(stack = "") {
+  const variable = /^var\((--[\w-]+)\)$/.exec(stack.trim())?.[1];
+  return variable
+    ? getComputedStyle(document.documentElement)
+        .getPropertyValue(variable)
+        .trim()
+    : stack.trim();
+}
+
 export function resolveFonts(fonts?: CaseFonts): ResolvedFonts {
   return {
-    sans: fonts?.sans?.trim() || DEFAULT_FONTS.sans,
-    mono: fonts?.mono?.trim() || DEFAULT_FONTS.mono,
-    hand: fonts?.hand?.trim() || DEFAULT_FONTS.hand,
+    sans: resolveStack(fonts?.sans) || DEFAULT_FONTS.sans,
+    mono: resolveStack(fonts?.mono) || DEFAULT_FONTS.mono,
+    hand: resolveStack(fonts?.hand) || DEFAULT_FONTS.hand,
   };
 }
 
