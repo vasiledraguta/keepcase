@@ -26,7 +26,7 @@ interface ViewerInputCallbacks {
   onToggle: () => void;
   onFlip: () => void;
   onEject: () => void;
-  onDismiss: () => void;
+  onDismiss: () => boolean;
   onPointer: (x: number, y: number) => void;
   onHoverChange: (hit: Hit) => void;
   onStep: (direction: 1 | -1) => void;
@@ -163,7 +163,7 @@ export function createViewerInput(
     } else if (key === "e") {
       if (!e.repeat) callbacks.onEject();
     } else if (key === "Escape") {
-      callbacks.onDismiss();
+      if (!callbacks.onDismiss()) return;
       e.stopPropagation();
     } else if (isSpinKey(key)) {
       startSpin(key);
