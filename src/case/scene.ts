@@ -31,6 +31,7 @@ import {
 import {
   applySprings,
   createCaseSprings,
+  dropDiscTurns,
   type Mood,
   resetSprings,
   snapSprings,
@@ -527,6 +528,7 @@ export function createCaseScene(
       open = false;
       mood = "swap";
       discTurn = 0;
+      dropDiscTurns(springs);
       if (!swap) spin = nextFront(springs.ry, direction);
       swap = {
         held: swap?.held ?? springs.ry.value,
@@ -580,6 +582,7 @@ export function createCaseScene(
       if (open !== next) mood = next ? "open" : "close";
       open = next;
       inspecting = false;
+      dropDiscTurns(springs);
       invalidate();
     },
 
@@ -587,6 +590,7 @@ export function createCaseScene(
       if (inspecting === next) return;
       inspecting = next;
       discTurn = 0;
+      dropDiscTurns(springs);
       invalidate();
     },
 
