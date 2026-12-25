@@ -1,0 +1,93 @@
+---
+import "@draguta/keepcase/styles.css";
+import "../global.css";
+
+interface Props {
+  framework: string;
+}
+
+const { framework } = Astro.props;
+const pages = ["React", "Svelte", "Astro"];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{`Keepcase for ${framework}`}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <nav aria-label="Examples">
+      <a href="/">Playground</a>
+      {pages.map((page) => (
+        <a
+          href={`/${page.toLowerCase()}`}
+          aria-current={page === framework ? "page" : undefined}
+        >
+          {page}
+        </a>
+      ))}
+    </nav>
+    <main>
+      <h1>Keepcase for {framework}</h1>
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  body {
+    height: auto;
+    overflow: visible;
+  }
+
+  nav {
+    display: flex;
+    gap: 16px;
+    padding: 20px var(--edge);
+  }
+
+  nav a {
+    color: var(--muted);
+  }
+
+  nav a[aria-current] {
+    color: var(--text);
+  }
+
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 var(--edge) 64px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 24px;
+  }
+
+  .covers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 16px;
+    margin: 32px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .covers button {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .covers img {
+    display: block;
+    width: 100%;
+  }
+</style>

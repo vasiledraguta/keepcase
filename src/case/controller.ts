@@ -68,6 +68,7 @@ export function createCaseViewer(
   options: CaseViewerOptions = {}
 ): CaseViewer {
   const fonts = resolveFonts(options.fonts);
+  const dismissible = options.dismissible !== false;
   const box = createBox();
   const scene = createCaseScene(box, fonts, options.pace ?? 1);
   if (options.warmUp !== false) {
@@ -95,7 +96,7 @@ export function createCaseViewer(
       current.item.disc === false ? "" : "e to take the disc out, ";
     box.setAttribute(
       "aria-label",
-      `${current.item.title} case. drag or use a and d to spin, f to flip, left and right arrows for the previous or next game, enter to open, ${discHint}escape to put it back`
+      `${current.item.title} case. drag or use a and d to spin, f to flip, left and right arrows for the previous or next game, enter to open, ${discHint}escape to ${dismissible ? "put it back" : "close it"}`
     );
   };
 
@@ -186,7 +187,7 @@ export function createCaseViewer(
       toggleDisc();
     } else if (hit) {
       toggle();
-    } else if (current.dock) {
+    } else if (current.dock && dismissible) {
       requestClose();
     } else if (current.open) {
       setOpen(false);
@@ -196,7 +197,9 @@ export function createCaseViewer(
   const dismiss = () => {
     if (current?.inspecting) setInspecting(false);
     else if (current?.open) setOpen(false);
-    else requestClose();
+    else if (dismissible) requestClose();
+    else return false;
+    return true;
   };
 
   const hover = (hit: Hit) => {

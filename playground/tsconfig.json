@@ -1,9 +1,14 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "include": [".astro/types.d.ts", "src"],
+  "include": [".astro/types.d.ts", "src", "../src/astro"],
   "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "react",
     "paths": {
       "@draguta/keepcase": ["../src/index.ts"],
+      "@draguta/keepcase/react": ["../src/react.tsx"],
+      "@draguta/keepcase/svelte": ["../src/svelte/index.ts"],
+      "@draguta/keepcase/astro": ["../src/astro/index.ts"],
       "@draguta/keepcase/styles.css": ["../src/styles.css"]
     },
     "types": ["node"]

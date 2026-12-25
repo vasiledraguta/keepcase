@@ -108,6 +108,7 @@ export interface CaseViewerOptions {
   onError?: (error: unknown) => void;
   /** Move keyboard focus to the viewer when a case opens (defaults to true). */
   autoFocus?: boolean;
+  dismissible?: boolean;
   /** Pre-compile WebGL shaders immediately on creation (defaults to true). */
   warmUp?: boolean;
   pace?: number;

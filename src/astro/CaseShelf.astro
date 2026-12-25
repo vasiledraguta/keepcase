@@ -1,0 +1,21 @@
+---
+import type { CaseShelfProps } from "./elements.js";
+
+type Props = CaseShelfProps;
+
+const { class: className, style, ...props } = Astro.props;
+---
+
+<keepcase-shelf
+  class={className}
+  style={style}
+  data-props={JSON.stringify(props)}
+>
+  <slot />
+</keepcase-shelf>
+
+<script>
+  import { defineCaseShelf } from "./elements.js";
+
+  defineCaseShelf();
+</script>

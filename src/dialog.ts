@@ -1,3 +1,4 @@
+import { loadCreateCaseViewer } from "./load";
 import type {
   CaseBackDetails,
   CaseItem,
@@ -7,10 +8,11 @@ import type {
 
 const HOVER_MS = 120;
 const LIFTED = "keepcase-lifted";
+const ignore = () => {};
 
 export interface AttachCasesOptions extends Omit<
   CaseViewerOptions,
-  "loadDetails"
+  "loadDetails" | "dismissible"
 > {
   item: (trigger: HTMLElement) => CaseItem | undefined;
   details?: CaseViewerOptions["loadDetails"];
@@ -21,7 +23,16 @@ export interface AttachedCases {
   open(trigger: HTMLElement): void;
   close(): void;
   details(id: string): Promise<CaseBackDetails>;
+  setTriggers(target: string | Iterable<HTMLElement>): void;
   destroy(): void;
+}
+
+function findTriggers(target: string | Iterable<HTMLElement>) {
+  return [
+    ...(typeof target === "string"
+      ? document.querySelectorAll<HTMLElement>(target)
+      : target),
+  ];
 }
 
 function createCloseButton() {
@@ -36,11 +47,8 @@ export function attachCases(
   target: string | Iterable<HTMLElement>,
   { item: itemOf, details: fetchDetails, ...options }: AttachCasesOptions
 ): AttachedCases {
-  const triggers = [
-    ...(typeof target === "string"
-      ? document.querySelectorAll<HTMLElement>(target)
-      : target),
-  ];
+  const bound = new Map<HTMLElement, AbortController>();
+  let triggers: HTMLElement[] = [];
   const dialog =
     options.dialog ??
     document.body.appendChild(document.createElement("dialog"));
@@ -76,17 +84,19 @@ export function attachCases(
   };
 
   const loadViewer = () => {
-    viewer ??= import("./case/controller").then(({ createCaseViewer }) =>
-      createCaseViewer(root, { ...options, loadDetails: details })
-    );
+    viewer ??= loadCreateCaseViewer().then((createCaseViewer) => {
+      signal.throwIfAborted();
+      return createCaseViewer(root, { ...options, loadDetails: details });
+    });
     return viewer;
   };
 
   const close = () => {
-    void viewer?.then((loaded) => loaded.requestClose());
+    viewer?.then((loaded) => loaded.requestClose(), ignore);
   };
 
   const onLoadError = (error: unknown) => {
+    if (signal.aborted) return;
     viewer = null;
     dialog.close();
     options.onError?.(error);
@@ -149,15 +159,30 @@ export function attachCases(
     loadViewer().then((loaded) => show(loaded, trigger), onLoadError);
   };
 
-  for (const trigger of triggers) {
+  const bind = (trigger: HTMLElement) => {
+    const binding = new AbortController();
+    bound.set(trigger, binding);
     const on = (type: string, listener: () => void) =>
-      trigger.addEventListener(type, listener, { signal });
+      trigger.addEventListener(type, listener, { signal: binding.signal });
     on("pointerenter", () => warm(trigger, HOVER_MS));
     on("pointerleave", () => clearTimeout(warmTimer));
     on("pointerdown", () => warm(trigger, 0));
     on("focus", () => warm(trigger, HOVER_MS));
     on("click", () => open(trigger));
-  }
+  };
+
+  const setTriggers = (next: string | Iterable<HTMLElement>) => {
+    triggers = findTriggers(next);
+    for (const [trigger, binding] of bound) {
+      if (triggers.includes(trigger)) continue;
+      binding.abort();
+      bound.delete(trigger);
+    }
+    for (const trigger of triggers) {
+      if (!bound.has(trigger)) bind(trigger);
+    }
+  };
+  setTriggers(target);
 
   dialog.addEventListener(
     "cancel",
@@ -186,13 +211,15 @@ export function attachCases(
     open,
     close,
     details,
+    setTriggers,
     destroy() {
       listeners.abort();
       clearTimeout(warmTimer);
-      void viewer?.then((loaded) => loaded.destroy());
+      viewer?.then((loaded) => loaded.destroy(), ignore);
       for (const trigger of triggers) {
         trigger.classList.remove(LIFTED);
       }
+      setTriggers([]);
       root.remove();
       if (options.dialog) dialog.close();
       else dialog.remove();

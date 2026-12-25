@@ -1,6 +1,6 @@
 # `@draguta/keepcase`
 
-Framework-agnostic interactive 3D physical game case and optical disc viewer built with Three.js. Works with Astro, React, Vue, Svelte, or plain HTML.
+Framework-agnostic interactive 3D physical game case and optical disc viewer built with Three.js. Comes with components for React, Svelte, and Astro, and a plain JavaScript API for everything else.
 
 ![A game case being spun, opened, and its disc taken out and flipped](https://raw.githubusercontent.com/vasiledraguta/keepcase/main/.github/demo.webp)
 
@@ -11,6 +11,71 @@ bun add @draguta/keepcase
 # or
 npm install @draguta/keepcase
 ```
+
+## Components
+
+`GameCase` shows one case and follows its `item`. It fills the width of its parent as a square until you give it another size. The shelf wrapper opens a case in a dialog from any element inside it whose `data-case` is the `id` of an item.
+
+### React
+
+```tsx
+import "@draguta/keepcase/styles.css";
+import { GameCase, useCaseShelf } from "@draguta/keepcase/react";
+
+function Games({ games }) {
+  const shelf = useCaseShelf({ items: games });
+  return (
+    <>
+      <GameCase item={games[0]} />
+      <div ref={shelf}>
+        {games.map((game) => (
+          <button key={game.id} data-case={game.id}>
+            {game.title}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+```
+
+### Svelte
+
+```svelte
+<script>
+  import "@draguta/keepcase/styles.css";
+  import { GameCase, caseShelf } from "@draguta/keepcase/svelte";
+
+  let { games } = $props();
+</script>
+
+<GameCase item={games[0]} />
+<div {@attach caseShelf(() => ({ items: games }))}>
+  {#each games as game (game.id)}
+    <button data-case={game.id}>{game.title}</button>
+  {/each}
+</div>
+```
+
+### Astro
+
+```astro
+---
+import "@draguta/keepcase/styles.css";
+import { CaseShelf, GameCase } from "@draguta/keepcase/astro";
+
+const { games } = Astro.props;
+---
+
+<GameCase item={games[0]} />
+<CaseShelf items={games}>
+  {games.map((game) => (
+    <button data-case={game.id}>{game.title}</button>
+  ))}
+</CaseShelf>
+```
+
+React and Svelte also take `loadDetails`, `onError`, and the other [viewer options](#custom-viewer). Astro props have to be plain data, so pass the back covers as `details` (keyed by `id` on `CaseShelf`) and listen for the `keepcase-error` event.
 
 ## Quick Start
 
@@ -35,7 +100,7 @@ const cases = attachCases("[data-game]", {
 - **`fonts`** accepts font stacks or a single CSS variable such as `"var(--font-sans)"`.
 - **`dialog`** is an optional `<dialog>` of your own, for adding extra markup. Mark its close button with `data-case-close`; without one, a plain button is added.
 
-Triggers are read once, so call `cases.destroy()` and attach again if the list changes. The returned object also has `open(el)`, `close()`, and `details(id)`. Use `<button>` elements as triggers so they work from the keyboard.
+Triggers are read once, so call `cases.setTriggers("[data-game]")` if the list changes. The returned object also has `open(el)`, `close()`, and `details(id)`. Use `<button>` elements as triggers so they work from the keyboard.
 
 ## Making a Case Look Real
 
@@ -124,7 +189,7 @@ Pass a `CaseDock` (`{ x, y, width, height }` from `element.getBoundingClientRect
 
 ```bash
 bun install
-bun run dev       # Playground at /
+bun run dev       # Playground at /, components at /react, /svelte and /astro
 bun run check     # Typecheck + Oxlint + Oxfmt check
 bun run build     # Build dist/ (ESM + .d.ts + styles.css)
 ```
