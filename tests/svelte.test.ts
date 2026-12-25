@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, mock, test } from "bun:test";
 import { createClassComponent } from "svelte/legacy";
 import { render } from "svelte/server";
 import { item, loader, scrollNear, settle } from "./fakes";
@@ -40,4 +40,20 @@ test("svelte shows a case, follows its item and frees everything", async () => {
     expect(viewer.destroy).toHaveBeenCalledTimes(1);
   }
   expect(document.querySelector("dialog")).toBeNull();
+});
+
+test("a svelte shelf loads details only for the case that is needed", async () => {
+  const loadDetails = mock(async (_id: string) => ({}));
+  const page = createClassComponent({
+    component: Page,
+    target: document.body,
+    props: { item: item("a"), items: [item("a"), item("b")], loadDetails },
+  });
+  await settle();
+  expect(loadDetails).not.toHaveBeenCalled();
+  const trigger = document.querySelector('[data-case="b"]')!;
+  trigger.dispatchEvent(new Event("pointerdown"));
+  await settle();
+  expect(loadDetails.mock.calls).toEqual([["b"]]);
+  page.$destroy();
 });

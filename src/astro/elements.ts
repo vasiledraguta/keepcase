@@ -20,6 +20,7 @@ export interface GameCaseProps
       "item" | "fonts" | "pace" | "autoFocus" | "warmUp" | "dismissible"
     > {
   details?: CaseBackDetails;
+  detailsUrl?: string;
 }
 
 export interface CaseShelfProps
@@ -30,6 +31,15 @@ export interface CaseShelfProps
       "items" | "fonts" | "pace" | "autoFocus" | "warmUp"
     > {
   details?: Record<string, CaseBackDetails>;
+  detailsUrl?: string;
+}
+
+async function fetchDetails(pattern: string | undefined, id: string) {
+  if (!pattern) return undefined;
+  const url = pattern.replaceAll("[id]", () => encodeURIComponent(id));
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url} returned ${response.status}`);
+  return (await response.json()) as CaseBackDetails;
 }
 
 function define<Props, Options>(
@@ -58,7 +68,10 @@ function define<Props, Options>(
     }
 
     refresh() {
-      const props: Props = JSON.parse(this.dataset.props ?? "{}");
+      const script = this.querySelector(":scope > script[data-case-props]");
+      const props: Props = JSON.parse(
+        this.dataset.props ?? script?.textContent ?? "{}"
+      );
       this.mounted?.update(toOptions(props, (error) => this.report(error)));
     }
 
@@ -76,10 +89,10 @@ export function defineGameCase() {
   define<GameCaseProps, GameCaseOptions>(
     "keepcase-case",
     mountCase,
-    ({ details, ...options }, onError) => ({
+    ({ details, detailsUrl, ...options }, onError) => ({
       ...options,
       onError,
-      loadDetails: async () => details,
+      loadDetails: async (id) => details ?? fetchDetails(detailsUrl, id),
     })
   );
 }
@@ -88,11 +101,11 @@ export function defineCaseShelf() {
   define<CaseShelfProps, CaseShelfOptions>(
     "keepcase-shelf",
     mountShelf,
-    ({ details, items = [], ...options }, onError) => ({
+    ({ details, detailsUrl, items = [], ...options }, onError) => ({
       ...options,
       items,
       onError,
-      loadDetails: async (id) => details?.[id],
+      loadDetails: async (id) => details?.[id] ?? fetchDetails(detailsUrl, id),
     })
   );
 }

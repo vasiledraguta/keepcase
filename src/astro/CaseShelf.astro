@@ -4,14 +4,12 @@ import type { CaseShelfProps } from "./elements.js";
 type Props = CaseShelfProps;
 
 const { class: className, style, ...props } = Astro.props;
+const json = JSON.stringify(props).replaceAll("<", "\\u003c");
 ---
 
-<keepcase-shelf
-  class={className}
-  style={style}
-  data-props={JSON.stringify(props)}
->
+<keepcase-shelf class={className} style={style}>
   <slot />
+  <script is:inline type="application/json" data-case-props set:html={json} />
 </keepcase-shelf>
 
 <script>
