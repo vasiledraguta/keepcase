@@ -37,4 +37,12 @@ The back cover takes a `blurb`, up to four screenshots as `shots`, and a transpa
 
 `useCaseShelf`, `caseShelf`, and `createCaseViewer` take the same function. `attachCases` calls it `details`.
 
-Astro props have to be plain data, so there you pass the object itself as `details`. On `CaseShelf`, key it by `id`.
+Astro props have to be plain data, so there you give a `detailsUrl` instead. `[id]` is replaced with the `id` of the item, and the URL has to return the back cover as JSON:
+
+```astro
+<CaseShelf items={games} detailsUrl="/games/[id].json">
+```
+
+Either way, a shelf loads a back cover only when a visitor hovers, focuses, or opens that case, or opens the one next to it.
+
+In Astro you can also pass the back cover itself as `details`, keyed by `id` on `CaseShelf`. It is written into the page, so keep it for a few cases. `detailsUrl` fills in any that are missing.
