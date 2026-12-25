@@ -1,0 +1,19 @@
+---
+import type { GameCaseProps } from "./elements.js";
+
+type Props = GameCaseProps;
+
+const { class: className, style, ...props } = Astro.props;
+---
+
+<keepcase-case
+  class:list={["keepcase-view", className]}
+  style={style}
+  data-props={JSON.stringify(props)}
+></keepcase-case>
+
+<script>
+  import { defineGameCase } from "./elements.js";
+
+  defineGameCase();
+</script>

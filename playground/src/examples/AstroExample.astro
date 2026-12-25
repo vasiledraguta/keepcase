@@ -1,0 +1,19 @@
+---
+import { CaseShelf, GameCase } from "@draguta/keepcase/astro";
+import { details, fonts, items } from "./shelf";
+
+const [item] = items;
+---
+
+<GameCase item={item} details={details[item.id]} fonts={fonts} />
+<CaseShelf items={items} details={details} fonts={fonts}>
+  <ul class="covers">
+    {items.map(({ id, title, cover }) => (
+      <li>
+        <button type="button" data-case={id}>
+          <img src={cover} alt={title} />
+        </button>
+      </li>
+    ))}
+  </ul>
+</CaseShelf>
