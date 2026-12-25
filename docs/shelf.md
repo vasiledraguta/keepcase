@@ -1,8 +1,8 @@
 # Shelves
 
-A shelf turns a list of elements into triggers that open a case in a dialog. It handles the dialog, preloading on hover, the animation out of and back into the trigger, previous and next, and closing. Three.js is only downloaded once a visitor hovers, focuses, or opens a trigger.
+A shelf opens cases in a dialog from a list of games. It handles preloading on hover, the animation out of and back into the list, previous and next, and closing. Three.js is only downloaded once a visitor hovers, focuses, or opens a case.
 
-Give each trigger the `id` of its item as `data-case`. Use `<button>` elements so they work from the keyboard.
+Give each trigger the `id` of its item as `data-case`, and use `<button>` elements so they work from the keyboard. Shelves also take a [back cover](case.md#back-cover) and the other [options](options.md#options).
 
 ## React
 
@@ -73,25 +73,11 @@ const cases = attachCases("[data-case]", {
 });
 ```
 
-`item` returns the item for a trigger, so your triggers can use any selector and attribute.
+`attachCases` takes a selector or a list of elements. `item` returns the item for a trigger. To use your own `<dialog>`, pass it as `dialog` and mark its close button with `data-case-close`, or a plain one is added.
 
-## Back Covers
+It returns:
 
-Every shelf can load the text and screenshots of a [back cover](../README.md#making-a-case-look-real). The result is cached for each `id`.
-
-- **React and Svelte**: pass a `loadDetails` function next to `items`.
-- **Astro**: pass a `details` object keyed by `id`.
-- **`attachCases`**: pass a `details` function.
-
-The other options are listed [in the README](../README.md#options).
-
-## `attachCases`
-
-`attachCases` accepts a selector or a list of elements, and returns:
-
-- **`setTriggers(target)`**: replaces the triggers. They are read once, so call it when the list changes. The framework shelves do this for you.
+- **`setTriggers(target)`**: replaces the triggers. Call it when the list changes. The framework shelves do this for you.
 - **`open(trigger)`** and **`close()`**: open or close the dialog yourself.
 - **`details(id)`**: the cached result of the `details` option.
 - **`destroy()`**: removes the listeners, the viewer, and the dialog. A dialog you passed in is closed but stays on the page.
-
-To add your own markup, pass a `<dialog>` element as `dialog`. Mark its close button with `data-case-close`, or a plain one is added.
