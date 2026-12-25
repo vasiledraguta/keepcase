@@ -2,7 +2,7 @@ import type { MeshBasicMaterial } from "three";
 import { DISC_Z, LID_OPEN_ANGLE } from "./constants";
 import type { Pose, TargetPose } from "./poses";
 import type { CaseRig } from "./rig";
-import { type Spring, stepSpring, type Tuning } from "./spring";
+import { type Spring, squareUp, stepSpring, type Tuning } from "./spring";
 
 export type Mood =
   | "pull"
@@ -141,6 +141,10 @@ export function snapSprings(
 export function resetSprings(springs: CaseSprings, pose: Pose) {
   for (const spring of Object.values(springs)) setSpring(spring, 0);
   snapSprings(springs, { ...pose });
+}
+
+export function dropDiscTurns({ discTurn }: CaseSprings) {
+  discTurn.value -= squareUp(discTurn.value);
 }
 
 export function stepSprings(
