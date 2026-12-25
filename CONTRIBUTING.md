@@ -7,14 +7,15 @@ You need [Bun](https://bun.sh).
 ```bash
 bun install
 bun run dev       # Playground at /, components at /react, /svelte and /astro
-bun run check     # Typecheck, Oxlint and Oxfmt check
+bun run check     # Typecheck, Oxlint, Oxfmt check and tests
+bun run test      # Tests only
 bun run format    # Fix formatting
 bun run build     # Build dist/ (ESM, .d.ts and styles.css)
 ```
 
 The playground downloads its artwork while it runs, so it needs a network connection. Add `?pace=1.2` to its URL to slow every move down.
 
-CI runs `bun run check` and `bun run build` on every pull request.
+CI runs the same checks and the build on every pull request.
 
 ## Releasing
 
