@@ -2,7 +2,7 @@
 
 Interactive 3D game cases and discs for React, Svelte, Astro, and plain JavaScript.
 
-<img src="https://raw.githubusercontent.com/vasiledraguta/keepcase/main/.github/demo.webp" alt="A game case being spun, opened, and its disc taken out and flipped" width="540">
+![A game case being spun, opened, and its disc taken out and flipped](https://raw.githubusercontent.com/vasiledraguta/keepcase/main/.github/demo.webp)
 
 ## Install
 
