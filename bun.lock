@@ -29,12 +29,10 @@
         "typescript": "~6.0.3",
       },
       "peerDependencies": {
-        "astro": ">=5",
         "react": ">=18",
         "svelte": ">=5.29",
       },
       "optionalPeers": [
-        "astro",
         "react",
         "svelte",
       ],

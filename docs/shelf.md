@@ -43,6 +43,8 @@ export function Shelf({ games }: { games: CaseItem[] }) {
 
 ## Astro
 
+Needs Astro 5 or later.
+
 ```astro
 ---
 import "@draguta/keepcase/styles.css";
