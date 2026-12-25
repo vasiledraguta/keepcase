@@ -21,7 +21,8 @@
     "keepcase",
     "game-case",
     "dvd-case",
-    "disc"
+    "disc",
+    "astro-component"
   ],
   "files": [
     "dist",
@@ -77,14 +78,10 @@
     "three": "^0.187.0"
   },
   "peerDependencies": {
-    "astro": ">=5",
     "react": ">=18",
     "svelte": ">=5.29"
   },
   "peerDependenciesMeta": {
-    "astro": {
-      "optional": true
-    },
     "react": {
       "optional": true
     },

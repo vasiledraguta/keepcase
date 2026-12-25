@@ -1,5 +1,6 @@
 import { beforeEach, expect, mock, test } from "bun:test";
 import { item, loader, scrollNear, settle } from "./fakes";
+import manifest from "../package.json";
 
 const { defineCaseShelf, defineGameCase } =
   await import("../src/astro/elements");
@@ -46,4 +47,9 @@ test("an astro shelf opens its triggers and frees everything", async () => {
   await settle();
   expect(loader.viewers[0].destroy).toHaveBeenCalledTimes(1);
   expect(document.querySelector("dialog")).toBeNull();
+});
+
+test("Astro compiles the package without a dependency on astro", () => {
+  expect(manifest.keywords).toContain("astro-component");
+  expect(manifest.peerDependencies).not.toHaveProperty("astro");
 });
