@@ -1,15 +1,25 @@
-import { beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, mock, test } from "bun:test";
 import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { item, loader, scrollNear, settle } from "./fakes";
 
 const { GameCase, useCaseShelf } = await import("../src/react");
+const noDetails = async (_id: string) => ({});
 
 beforeEach(loader.reset);
 
-function Page({ id, ids = [] }: { id: string; ids?: string[] }) {
-  const shelf = useCaseShelf({ items: ids.map((each) => item(each)) });
+interface PageProps {
+  id: string;
+  ids?: string[];
+  loadDetails?: typeof noDetails;
+}
+
+function Page({ id, ids = [], loadDetails = noDetails }: PageProps) {
+  const shelf = useCaseShelf({
+    items: ids.map((each) => item(each)),
+    loadDetails,
+  });
   return (
     <StrictMode>
       <GameCase item={item(id)} className="hero" />
@@ -58,4 +68,17 @@ test("a react shelf opens triggers added later and frees them", async () => {
   await settle();
   expect(loader.viewers[0].destroy).toHaveBeenCalledTimes(1);
   expect(document.querySelector("dialog")).toBeNull();
+});
+
+test("a react shelf loads details only for the case that is needed", async () => {
+  const loadDetails = mock(noDetails);
+  const root = await render(
+    <Page id="a" ids={["a", "b"]} loadDetails={loadDetails} />
+  );
+  expect(loadDetails).not.toHaveBeenCalled();
+  const trigger = document.querySelector('[data-case="b"]')!;
+  trigger.dispatchEvent(new Event("pointerdown"));
+  await settle();
+  expect(loadDetails.mock.calls).toEqual([["b"]]);
+  await act(async () => root.unmount());
 });
