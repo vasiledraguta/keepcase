@@ -1,9 +1,9 @@
 import { mock } from "bun:test";
 import type {
   CaseItem,
-  CaseViewer,
   CaseViewerHooks,
   CaseViewerOptions,
+  SuspendableViewer,
 } from "../src/types";
 
 export function item(id: string, extra: Partial<CaseItem> = {}): CaseItem {
@@ -19,13 +19,18 @@ export async function settle() {
 const watching = new Set<() => void>();
 
 globalThis.IntersectionObserver = class {
+  target: Element | null = null;
   notify: () => void;
 
   constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
-    this.notify = () => callback([{ isIntersecting: true }]);
+    this.notify = () => {
+      const { top } = this.target!.getBoundingClientRect();
+      callback([{ isIntersecting: Math.abs(top) <= window.innerHeight }]);
+    };
   }
 
-  observe() {
+  observe(target: Element) {
+    this.target = target;
     watching.add(this.notify);
   }
 
@@ -39,7 +44,7 @@ export function scrollNear() {
   return settle();
 }
 
-export class FakeViewer implements CaseViewer {
+export class FakeViewer implements SuspendableViewer {
   shown: { item: CaseItem; hooks: CaseViewerHooks }[] = [];
   preload = mock((_item: CaseItem) => {});
   setBack = mock(() => {});
@@ -49,6 +54,8 @@ export class FakeViewer implements CaseViewer {
   toggleDisc = mock(() => {});
   setPlastic = mock((_finish: { color?: string; translucent?: boolean }) => {});
   destroy = mock(() => {});
+  suspend = mock((_release: boolean) => {});
+  resume = mock(() => {});
   requestClose = mock(() => {
     if (!this.last) return;
     const { hooks } = this.last;

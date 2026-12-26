@@ -271,9 +271,14 @@ export function createCaseMaterials(
     for (const slot of Object.keys(owned) as TextureSlot[]) own(slot, null);
   };
 
-  const dispose = () => {
-    clearTextures();
+  const release = () => {
+    for (const texture of Object.values(owned)) disposeTexture(texture);
     for (const material of Object.values(materials)) material.dispose();
+  };
+
+  const dispose = () => {
+    release();
+    clearTextures();
   };
 
   return {
@@ -312,6 +317,7 @@ export function createCaseMaterials(
       label.color.set("#ffffff");
     },
     clearTextures,
+    release,
     dispose,
   };
 }

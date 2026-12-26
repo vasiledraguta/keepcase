@@ -20,6 +20,12 @@ These work on the components, the shelves, and the JavaScript viewer.
 
 In React and Svelte it also takes the [viewer hooks](viewer.md#hooks) as props.
 
+## Many Cases on One Page
+
+Each case on screen draws into its own WebGL canvas, and browsers limit how many of those a page can have: usually 16, and 8 in Chrome on Android. On a long page, `GameCase` frees the canvases of cases that are far off screen, and draws them again, as they were, when they get close.
+
+With more cases on screen at once than the browser allows, some stay blank, and `onError` is called for each of them. For a long list, use a [shelf](shelf.md), which draws every case in one canvas.
+
 ## Controls
 
 Drag to spin, click to open, and click the disc to take it out. On a touch screen, a vertical swipe on an inline case scrolls the page instead of tilting the case.

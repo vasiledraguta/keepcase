@@ -69,3 +69,29 @@ test("a failed load is reported once", async () => {
   await settle();
   expect(onError).toHaveBeenCalledTimes(1);
 });
+
+test("a long page releases far cases and brings them back as they were", async () => {
+  let scrolled = 0;
+  const onShown = mock(() => {});
+  const mounts = Array.from({ length: 18 }, (_, i) => {
+    const container = document.createElement("div");
+    container.getBoundingClientRect = () =>
+      new DOMRect(0, i * window.innerHeight - scrolled, 100, 100);
+    const mounted = mountCase(container);
+    mounted.update({ item: item(`${i}`), onShown });
+    return mounted;
+  });
+  for (let i = 0; i < 18; i++) {
+    scrolled = i * window.innerHeight;
+    await scrollNear();
+  }
+  const [first] = loader.viewers;
+  expect(first.suspend).toHaveBeenLastCalledWith(true);
+  first.resume.mockClear();
+  scrolled = 0;
+  await scrollNear();
+  expect(first.resume).toHaveBeenCalled();
+  expect(loader.viewers).toHaveLength(18);
+  expect(onShown).toHaveBeenCalledTimes(18);
+  for (const mounted of mounts) mounted.destroy();
+});

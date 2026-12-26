@@ -132,3 +132,8 @@ export interface CaseViewer {
   /** Dispose WebGL resources, observers, event listeners, and DOM nodes. */
   destroy(): void;
 }
+
+export interface SuspendableViewer extends CaseViewer {
+  suspend(release: boolean): void;
+  resume(): void;
+}

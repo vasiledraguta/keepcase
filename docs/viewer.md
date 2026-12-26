@@ -29,6 +29,10 @@ The second argument takes the [options](options.md#options). To open cases in a 
 | `requestClose()`                     | Puts the case away.                                                                                   |
 | `destroy()`                          | Frees everything. Call it when you remove the container.                                              |
 
+## Many Viewers
+
+Each viewer keeps a WebGL canvas until you destroy it, and browsers allow a page [about 16](options.md#many-cases-on-one-page). Past that, the browser drops one and the `onError` option is called for its viewer. Reuse one viewer with `show`, or destroy the ones you no longer need.
+
 ## Hooks
 
 | Hook                             | When it runs                                                    |

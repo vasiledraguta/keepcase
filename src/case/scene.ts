@@ -55,6 +55,7 @@ const VIEW_HEIGHT = 2 * TAN_HALF_FOV * CAMERA_DISTANCE;
 const DEFAULT_BACK_COLOR = "#1a1a1a";
 const POINTER_TILT = { x: 0.07, y: 0.1 };
 const POINTER_LIGHT = { x: 0.22, y: 0.55 };
+const RESTORE_MS = 3000;
 const MAX_STEP = 1 / 30;
 const DISC_SLACK = 0.12;
 const ARRIVAL_KEYS = ["px", "py", "pz", "ry", "scale"] as const;
@@ -99,10 +100,13 @@ export interface CaseArt {
 export function createCaseScene(
   container: HTMLElement,
   fonts: ResolvedFonts,
-  pace: number
+  pace: number,
+  onLost: () => void
 ) {
   const renderer = createRenderer(container);
   const canvas = renderer.domElement;
+  const context = renderer.getContext();
+  const contextLoss = context.getExtension("WEBGL_lose_context");
   const scene = new Scene();
   const camera = createCamera();
   let studio = buildStudio(renderer);
@@ -164,9 +168,13 @@ export function createCaseScene(
   let lastTs = 0;
   let warming: Promise<void> | null = null;
   let disposed = false;
+  let suspended = false;
+  let released = false;
+  let lost = false;
+  let lossTimer = 0;
 
   const render = () => {
-    if (!disposed) renderer.render(scene, camera);
+    if (!disposed && !released && !lost) renderer.render(scene, camera);
   };
 
   const isSeated = () => {
@@ -332,7 +340,47 @@ export function createCaseScene(
     raf = requestAnimationFrame(tick);
   };
 
+  const freeResources = () => {
+    shared.dispose();
+    surfaces.dispose();
+    geometries.dispose();
+    occlusion.base.dispose();
+    occlusion.lid.dispose();
+    keyLight.shadow.map?.dispose();
+    studio.dispose();
+    sparks.dispose();
+  };
+
+  const releaseContext = () => {
+    if (!contextLoss || context.isContextLost()) return;
+    materials.release();
+    freeResources();
+    released = true;
+    contextLoss.loseContext();
+  };
+
+  const requestRestore = () => {
+    clearTimeout(lossTimer);
+    lossTimer = window.setTimeout(onLost, RESTORE_MS);
+    contextLoss?.restoreContext();
+  };
+
+  const loseContext = () => {
+    const expected = released;
+    released = false;
+    lost = true;
+    if (suspended) return;
+    if (expected) lossTimer = window.setTimeout(requestRestore);
+    else lossTimer = window.setTimeout(onLost, RESTORE_MS);
+  };
+
   const restoreContext = () => {
+    lost = false;
+    clearTimeout(lossTimer);
+    if (suspended) {
+      releaseContext();
+      return;
+    }
     const { base, lid } = occlusion;
     restores++;
     surfaces.redraw();
@@ -347,6 +395,7 @@ export function createCaseScene(
     bakeOcclusion(renderer, geometries.lid, -1, surfaces.lidRelief, lid);
     invalidate();
   };
+  canvas.addEventListener("webglcontextlost", loseContext);
   canvas.addEventListener("webglcontextrestored", restoreContext);
 
   const cancelLoop = () => {
@@ -492,6 +541,18 @@ export function createCaseScene(
         .then(() => compile({}))
         .catch(() => undefined);
       return warming;
+    },
+
+    suspend(release: boolean) {
+      suspended = true;
+      clearTimeout(lossTimer);
+      if (release) releaseContext();
+    },
+
+    resume() {
+      if (suspended && lost) requestRestore();
+      else if (active) render();
+      suspended = false;
     },
 
     setReducedMotion(reduced: boolean) {
@@ -703,19 +764,14 @@ export function createCaseScene(
       labelSession++;
       active = false;
       cancelLoop();
+      clearTimeout(lossTimer);
+      canvas.removeEventListener("webglcontextlost", loseContext);
       canvas.removeEventListener("webglcontextrestored", restoreContext);
       materials.dispose();
-      shared.dispose();
-      surfaces.dispose();
-      geometries.dispose();
-      occlusion.base.dispose();
-      occlusion.lid.dispose();
-      keyLight.shadow.map?.dispose();
+      freeResources();
       keyLight.dispose();
-      studio.dispose();
-      sparks.dispose();
       renderer.dispose();
-      renderer.forceContextLoss();
+      if (!context.isContextLost()) renderer.forceContextLoss();
       canvas.remove();
     },
   };

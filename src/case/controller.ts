@@ -5,15 +5,17 @@ import type {
   CaseDock,
   CaseDockSource,
   CaseItem,
-  CaseViewer,
   CaseViewerHooks,
   CaseViewerOptions,
+  SuspendableViewer,
 } from "../types";
 import { createViewerInput } from "./input";
 import { createCaseScene, type Hit } from "./scene";
 import { snapToFace, squareUp } from "./spring";
 
 const FACE_SNAP = 0.55;
+const CONTEXT_LOST =
+  "The browser dropped the WebGL context of a case. The page may have too many WebGL canvases.";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 function createBox() {
@@ -75,11 +77,13 @@ async function loadBackImages({ shots, logo }: CaseBackDetails) {
 export function createCaseViewer(
   container: HTMLElement,
   options: CaseViewerOptions = {}
-): CaseViewer {
+): SuspendableViewer {
   const fonts = resolveFonts(options.fonts);
   const dismissible = options.dismissible !== false;
   const box = createBox();
-  const scene = createCaseScene(box, fonts, options.pace ?? 1);
+  const scene = createCaseScene(box, fonts, options.pace ?? 1, () =>
+    options.onError?.(new Error(CONTEXT_LOST))
+  );
   if (options.warmUp !== false) {
     void scene.warmUp();
   }
@@ -490,6 +494,8 @@ export function createCaseViewer(
     toggleDisc,
     flip,
     setPlastic: scene.setPlastic,
+    suspend: scene.suspend,
+    resume: scene.resume,
     destroy,
   };
 }
