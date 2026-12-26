@@ -8,8 +8,8 @@ import type {
 } from "./types";
 
 const NEARBY = "200px";
-const KEPT_CASES = 8;
-const MAX_NEARBY = 15;
+const KEPT_CASES = 7;
+const MAX_CASES = { android: 7, elsewhere: 15 };
 
 export interface GameCaseOptions extends CaseViewerOptions, CaseViewerHooks {
   item: CaseItem | null | undefined;
@@ -50,6 +50,7 @@ function contentOf(item: CaseItem | null | undefined) {
 
 interface Slot {
   isNear(): boolean;
+  isVisible(): boolean;
   isUsed(): boolean;
   distance(): number;
   start(): void;
@@ -61,17 +62,25 @@ let sharing = 0;
 
 function shareContexts() {
   sharing = 0;
+  const android = /Android/.test(navigator.userAgent);
+  const most = android ? MAX_CASES.android : MAX_CASES.elsewhere;
   const ranked = [...slots]
     .filter((slot) => slot.isUsed())
     .map((slot) => ({
       slot,
       near: slot.isNear(),
+      visible: slot.isVisible(),
       distance: slot.distance(),
     }))
-    .sort((a, b) => Number(b.near) - Number(a.near) || a.distance - b.distance);
+    .sort(
+      (a, b) =>
+        Number(b.visible) - Number(a.visible) ||
+        Number(b.near) - Number(a.near) ||
+        a.distance - b.distance
+    );
   const starting: Slot[] = [];
-  ranked.forEach(({ slot, near, distance }, rank) => {
-    if (near && (rank < MAX_NEARBY || distance === 0)) starting.push(slot);
+  ranked.forEach(({ slot, near, visible }, rank) => {
+    if (visible || (near && rank < most)) starting.push(slot);
     else slot.suspend(rank >= KEPT_CASES);
   });
   for (const slot of starting) slot.start();
@@ -97,6 +106,7 @@ export function mountCase(container: HTMLElement): Mounted<GameCaseOptions> {
   let presented: CaseItem | null = null;
   let presentation = 0;
   let near = false;
+  let visible = false;
   let wanted = false;
   let loading = false;
   let failed = false;
@@ -118,11 +128,11 @@ export function mountCase(container: HTMLElement): Mounted<GameCaseOptions> {
   };
 
   const load = async () => {
-    if (loading || failed || !options.item) return;
+    if (loading) return;
     loading = true;
     try {
       const createCaseViewer = await loadCreateCaseViewer();
-      if (destroyed || !wanted) return;
+      if (destroyed || !wanted || !options.item) return;
       viewer = createCaseViewer(container, {
         fonts: options.fonts,
         pace: options.pace,
@@ -144,8 +154,10 @@ export function mountCase(container: HTMLElement): Mounted<GameCaseOptions> {
   };
 
   const slot: Slot = {
-    isNear: () => near,
-    isUsed: () => Boolean(viewer || loading || (near && options.item)),
+    isNear: () => near && Boolean(options.item),
+    isVisible: () => visible && Boolean(options.item),
+    isUsed: () =>
+      Boolean(viewer || loading || (near && options.item && !failed)),
     distance: () => distanceToView(container),
     start() {
       wanted = true;
@@ -159,16 +171,24 @@ export function mountCase(container: HTMLElement): Mounted<GameCaseOptions> {
   };
   slots.add(slot);
 
-  const nearby = new IntersectionObserver(
-    (entries) => {
-      near = entries[entries.length - 1].isIntersecting;
+  const watch = (
+    onCross: (inside: boolean) => void,
+    margins?: IntersectionObserverInit
+  ) => {
+    const observer = new IntersectionObserver((entries) => {
+      onCross(entries[entries.length - 1].isIntersecting);
       scheduleSharing();
-    },
-    { rootMargin: NEARBY, scrollMargin: NEARBY }
-  );
-  const visible = new IntersectionObserver(scheduleSharing);
-  nearby.observe(container);
-  visible.observe(container);
+    }, margins);
+    observer.observe(container);
+    return observer;
+  };
+  const observers = [
+    watch((inside) => (near = inside), {
+      rootMargin: NEARBY,
+      scrollMargin: NEARBY,
+    }),
+    watch((inside) => (visible = inside)),
+  ];
 
   return {
     update(next) {
@@ -185,12 +205,10 @@ export function mountCase(container: HTMLElement): Mounted<GameCaseOptions> {
         failed = false;
         scheduleSharing();
       } else if (content.art !== previous.art) {
-        if (!next.item) viewer?.requestClose();
-        else if (viewer) present();
-        else {
-          failed = false;
-          scheduleSharing();
-        }
+        failed = false;
+        if (next.item) present();
+        else viewer?.requestClose();
+        scheduleSharing();
       } else if (viewer && presented && content.finish !== previous.finish) {
         const { plastic, translucent } = next.item!;
         Object.assign(presented, { plastic, translucent });
@@ -201,8 +219,8 @@ export function mountCase(container: HTMLElement): Mounted<GameCaseOptions> {
       if (destroyed) return;
       destroyed = true;
       slots.delete(slot);
-      nearby.disconnect();
-      visible.disconnect();
+      for (const observer of observers) observer.disconnect();
+      scheduleSharing();
       viewer?.destroy();
       viewer = null;
     },

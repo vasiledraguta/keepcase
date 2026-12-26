@@ -523,14 +523,15 @@ export function createCaseScene(
     warmUp(): Promise<void> {
       if (disposed) return Promise.resolve();
       if (warming) return warming;
+      const isSkipped = () => active || disposed || context.isContextLost();
       const compile = async (finish: PlasticFinish) => {
-        if (active || disposed) return;
+        if (isSkipped()) return;
         shared.setPlastic(finish);
         const restore = revealAll();
         const compiled = renderer.compileAsync(scene, camera);
         restore();
         await compiled;
-        if (active || disposed) return;
+        if (isSkipped()) return;
         shared.setPlastic(finish);
         const restoreWarm = revealAll();
         render();
