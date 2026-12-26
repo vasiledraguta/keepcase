@@ -11,7 +11,15 @@ import {
   SphereGeometry,
   WebGLRenderer,
 } from "three";
+import { isMobile } from "../mobile";
 import { CAMERA_FOV, CAMERA_POSITION } from "./constants";
+
+const DETAIL = {
+  mobile: { studio: 256, shadow: 1024, blur: 2.5 },
+  desktop: { studio: 512, shadow: 2048, blur: 5 },
+};
+
+const detail = () => DETAIL[isMobile() ? "mobile" : "desktop"];
 
 const STUDIO_VERTEX = `
 varying vec3 vDirection;
@@ -115,7 +123,9 @@ export function buildStudio(
     })
   );
   studio.add(dome);
-  const target = generator.fromScene(studio, 0, 0.1, 100, { size: 512 });
+  const target = generator.fromScene(studio, 0, 0.1, 100, {
+    size: detail().studio,
+  });
   dome.geometry.dispose();
   dome.material.dispose();
   generator.dispose();
@@ -123,13 +133,14 @@ export function buildStudio(
 }
 
 export function createKeyLight() {
+  const { shadow, blur } = detail();
   const light = new DirectionalLight(0xfff6ec, 1.15);
   light.position.set(-2.4, 4, 5);
   light.castShadow = true;
-  light.shadow.mapSize.set(2048, 2048);
+  light.shadow.mapSize.set(shadow, shadow);
   light.shadow.bias = -0.0004;
   light.shadow.normalBias = 0.006;
-  light.shadow.radius = 5;
+  light.shadow.radius = blur;
   light.shadow.camera.left = -1.6;
   light.shadow.camera.right = 1.6;
   light.shadow.camera.top = 1.6;

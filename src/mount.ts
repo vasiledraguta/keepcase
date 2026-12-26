@@ -1,5 +1,6 @@
 import { attachCases, type AttachedCases } from "./dialog";
 import { loadCreateCaseViewer } from "./load";
+import { isMobile } from "./mobile";
 import type {
   CaseItem,
   CaseViewerHooks,
@@ -8,8 +9,10 @@ import type {
 } from "./types";
 
 const NEARBY = "200px";
-const KEPT_CASES = 7;
-const MAX_CASES = { android: 7, elsewhere: 15 };
+const LIMITS = {
+  mobile: { kept: 3, most: 3 },
+  desktop: { kept: 7, most: 15 },
+};
 
 export interface GameCaseOptions extends CaseViewerOptions, CaseViewerHooks {
   item: CaseItem | null | undefined;
@@ -62,8 +65,7 @@ let sharing = 0;
 
 function shareContexts() {
   sharing = 0;
-  const android = /Android/.test(navigator.userAgent);
-  const most = android ? MAX_CASES.android : MAX_CASES.elsewhere;
+  const { kept, most } = LIMITS[isMobile() ? "mobile" : "desktop"];
   const ranked = [...slots]
     .filter((slot) => slot.isUsed())
     .map((slot) => ({
@@ -81,7 +83,7 @@ function shareContexts() {
   const starting: Slot[] = [];
   ranked.forEach(({ slot, near, visible }, rank) => {
     if (visible || (near && rank < most)) starting.push(slot);
-    else slot.suspend(rank >= KEPT_CASES);
+    else slot.suspend(rank >= kept);
   });
   for (const slot of starting) slot.start();
 }

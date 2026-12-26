@@ -22,9 +22,9 @@ In React and Svelte it also takes the [viewer hooks](viewer.md#hooks) as props.
 
 ## Many Cases on One Page
 
-Each case on screen draws into its own WebGL canvas, and browsers limit how many of those a page can have: usually 16, and 8 in Chrome on Android. On a long page, `GameCase` frees the canvases of cases that are far off screen, and draws them again, as they were, when they get close.
+Each case on screen draws into its own WebGL canvas, and browsers limit how many of those a page can have: usually 16, and 8 in Chrome on Android. On a long page, `GameCase` frees the canvases of cases that are far off screen, and draws them again, as they were, when they get close. On phones and tablets it keeps only about three at a time, because a page that uses too much memory there is closed by the browser.
 
-With more cases on screen at once than the browser allows, some stay blank, and `onError` is called for each of them. For a long list, use a [shelf](shelf.md), which draws every case in one canvas.
+With more cases on screen at once than the browser allows, some stay blank, and `onError` is called for each of them. Phones can run out of memory before that, so show only a few at once there. For a long list, use a [shelf](shelf.md), which draws every case in one canvas.
 
 ## Controls
 

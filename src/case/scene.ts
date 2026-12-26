@@ -356,6 +356,7 @@ export function createCaseScene(
     materials.release();
     freeResources();
     released = true;
+    renderer.setSize(1, 1, false);
     contextLoss.loseContext();
   };
 
@@ -383,6 +384,7 @@ export function createCaseScene(
     }
     const { base, lid } = occlusion;
     restores++;
+    renderer.setSize(width, height, false);
     surfaces.redraw();
     for (const draw of Object.values(drawings)) draw();
     studio.dispose();

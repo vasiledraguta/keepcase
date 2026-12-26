@@ -19,6 +19,7 @@ export function canvasToTexture(canvas: HTMLCanvasElement) {
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 8;
+  map.onUpdate = () => freeCanvas(map);
   return map;
 }
 
@@ -26,21 +27,25 @@ export function canvasToDataTexture(canvas: HTMLCanvasElement) {
   const map = new CanvasTexture(canvas);
   map.colorSpace = NoColorSpace;
   map.anisotropy = 8;
+  map.onUpdate = () => freeCanvas(map);
   return map;
+}
+
+function freeCanvas({ image }: Texture) {
+  if (
+    typeof HTMLCanvasElement === "undefined" ||
+    !(image instanceof HTMLCanvasElement)
+  ) {
+    return;
+  }
+  image.width = 0;
+  image.height = 0;
 }
 
 export function disposeTexture(map: Texture | null | undefined) {
   if (!map) return;
-  const img = map.image as HTMLCanvasElement | undefined;
   map.dispose();
-  if (
-    img &&
-    typeof HTMLCanvasElement !== "undefined" &&
-    img instanceof HTMLCanvasElement
-  ) {
-    img.width = 0;
-    img.height = 0;
-  }
+  freeCanvas(map);
 }
 
 export function createRandom(seed: string) {

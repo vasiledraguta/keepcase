@@ -1,6 +1,6 @@
 import {
   BoxGeometry,
-  type BufferGeometry,
+  BufferGeometry,
   CylinderGeometry,
   LatheGeometry,
   PlaneGeometry,
@@ -78,8 +78,8 @@ function discBody() {
   return merge(parts);
 }
 
-export function createCaseGeometries() {
-  const geometries = {
+function buildGeometries() {
+  return {
     base: baseShell(),
     spinePanel: spineShell(),
     lid: lidShell(),
@@ -100,6 +100,24 @@ export function createCaseGeometries() {
       40
     ).rotateX(Math.PI / 2),
   };
+}
+
+let built: ReturnType<typeof buildGeometries> | null = null;
+
+function shareData(source: BufferGeometry) {
+  const geometry = new BufferGeometry();
+  geometry.setIndex(source.index);
+  for (const [name, attribute] of Object.entries(source.attributes)) {
+    geometry.setAttribute(name, attribute);
+  }
+  return geometry;
+}
+
+export function createCaseGeometries() {
+  built ??= buildGeometries();
+  const geometries = Object.fromEntries(
+    Object.entries(built).map(([name, source]) => [name, shareData(source)])
+  ) as Record<keyof typeof built, BufferGeometry>;
 
   return {
     ...geometries,
